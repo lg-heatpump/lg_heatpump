@@ -17,7 +17,10 @@ from .connection import create_modbus_params
 from .const import (
     CONF_DEBUG,
     CONF_MODEL,
+    CONF_ORP,
+    CONF_ORP_LEAD,
     CONF_UNIT_ID,
+    DEFAULT_ORP_LEAD,
     REQUEST_TIMEOUT,
     SCAN_INTERVAL,
     SETTINGS_SCAN_INTERVAL,
@@ -25,6 +28,7 @@ from .const import (
 from .coordinator import LgHeatPumpCoordinator, LgHeatPumpRuntimeData
 from .journal import Journal, RecordingUnit
 from .lg_heatpump_modbus import LgHeatPump
+from .lg_heatpump_modbus.logic import OilReturnPulseConfig, OilReturnPulseTracker
 from .optional_registers import OptionalRegisters
 
 if TYPE_CHECKING:
@@ -68,6 +72,12 @@ async def async_setup_entry(
     readings = LgHeatPumpCoordinator(
         hass, entry, device, device.async_update_readings, SCAN_INTERVAL
     )
+    if entry.options.get(CONF_ORP, False):
+        readings.oil_return_pulse = OilReturnPulseTracker(
+            config=OilReturnPulseConfig(
+                lead_seconds=entry.options.get(CONF_ORP_LEAD, DEFAULT_ORP_LEAD)
+            )
+        )
     settings = LgHeatPumpCoordinator(
         hass, entry, device, device.async_update_settings, SETTINGS_SCAN_INTERVAL
     )
