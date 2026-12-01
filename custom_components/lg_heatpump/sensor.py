@@ -96,11 +96,25 @@ SENSOR_DESCRIPTIONS: tuple[LgHeatPumpSensorDescription, ...] = (
         key="water_flow_rate",
         translation_key="water_flow_rate",
         component="sensors",
+        # Not the register: LgHeatPump.water_flow_rate, which is 0 while the water
+        # pump is off. The register as the unit reports it is the raw sensor below.
         attribute="water_flow_rate",
         device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
         native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_MINUTE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
+    ),
+    LgHeatPumpSensorDescription(
+        key="water_flow_rate_raw",
+        translation_key="water_flow_rate_raw",
+        component="sensors",
+        attribute="water_flow_rate_raw",
+        device_class=SensorDeviceClass.VOLUME_FLOW_RATE,
+        native_unit_of_measurement=UnitOfVolumeFlowRate.LITERS_PER_MINUTE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     LgHeatPumpSensorDescription(
         key="compressor_speed",
