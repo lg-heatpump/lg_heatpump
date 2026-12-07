@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
     from datetime import timedelta
 
+    from modbus_connection import ModbusUnit
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
@@ -158,6 +160,7 @@ class LgHeatPumpRuntimeData:
     readings: LgHeatPumpCoordinator
     settings: LgHeatPumpCoordinator
     journal: Journal
+    unit: ModbusUnit
 
     def coordinator_for(self, component: str) -> LgHeatPumpCoordinator:
         """Return the coordinator that owns a sub-system's data."""

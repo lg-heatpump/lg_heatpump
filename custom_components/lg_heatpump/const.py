@@ -43,3 +43,9 @@ WRITE_CONFIRM_DELAYS: Final = (3.0, 6.0)
 # assignment: the link takes the largest value any unit on it asks for, so this
 # never shortens anyone else's.
 REQUEST_TIMEOUT: Final = 20.0
+
+# Input registers that no datapoint covers and the poll never reads, but that
+# answer on some units: 14 looks like a temperature channel (a unit without that
+# sensor reads -64.9 C there), 15 and 17 lie between known temperatures. The
+# diagnostics read them once, on request, to find out what they hold.
+UNMAPPED_INPUT_REGISTERS: Final = (14, 15, 17)

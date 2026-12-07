@@ -57,8 +57,9 @@ async def async_setup_entry(
     unit.require_timeout(REQUEST_TIMEOUT)
     journal = Journal()
     journal.event("setup", model=entry.data[CONF_MODEL])
+    recording_unit = RecordingUnit(unit, journal)
     device = LgHeatPump(
-        RecordingUnit(unit, journal),
+        recording_unit,
         model=entry.data[CONF_MODEL],
         debug=entry.data.get(CONF_DEBUG, False),
     )
@@ -77,7 +78,7 @@ async def async_setup_entry(
     await settings.async_config_entry_first_refresh()
 
     entry.runtime_data = LgHeatPumpRuntimeData(
-        device, readings, settings, journal=journal
+        device, readings, settings, journal=journal, unit=recording_unit
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
