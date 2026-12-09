@@ -2,7 +2,11 @@
 
 from unittest.mock import patch
 
-from modbus_connection import IllegalDataAddressError, ModbusTimeoutError
+from modbus_connection import (
+    IllegalDataAddressError,
+    ModbusConnectionError,
+    ModbusTimeoutError,
+)
 from modbus_connection.mock import MockModbusConnection
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -297,3 +301,96 @@ async def test_diagnostics_include_the_raw_register_map(
     assert diagnostics["raw"]["input"][12] == 0x10000 - 42
     assert diagnostics["raw"]["holding"][8] == 500
     assert diagnostics["values"]["sensors"]["outdoor_temperature"] == -4.2
+
+
+async def test_diagnostics_read_the_input_registers_no_datapoint_covers(
+    mock_connection: MockModbusConnection,
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Input 14, 15 and 17 are not polled, but the download reads them once."""
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    unit.input.update({14: 64887, 15: 7, 17: 12000})
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["unmapped_input_registers"] == {14: 64887, 15: 7, 17: 12000}
+
+
+async def test_a_refused_unmapped_register_does_not_stop_the_others(
+    mock_connection: MockModbusConnection,
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """A refusal is quick, so the next register is still asked."""
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    unit.input.update({14: 64887, 17: 12000})
+    unit.fail_read(15, IllegalDataAddressError(), register_type="input")
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["unmapped_input_registers"] == {
+        14: 64887,
+        15: "refused",
+        17: 12000,
+    }
+
+
+async def test_the_first_silent_unmapped_register_ends_the_reading(
+    mock_connection: MockModbusConnection,
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """One timeout is enough: the shared link is not held up by two more."""
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    unit.fail_read(14, ModbusTimeoutError("silent"), register_type="input")
+    unit.read_events.clear()
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["unmapped_input_registers"] == {
+        14: "no answer",
+        15: "not asked",
+        17: "not asked",
+    }
+    asked = {
+        event.address for event in unit.read_events if event.register_type == "input"
+    }
+    assert not asked & {15, 17}
+
+
+async def test_an_unmapped_register_error_is_reported_without_its_text(
+    mock_connection: MockModbusConnection,
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """The message of a link error can name the gateway, so only its class goes out."""
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    unit.fail_read(
+        14,
+        ModbusConnectionError("could not connect to 192.0.2.7:502"),
+        register_type="input",
+    )
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["unmapped_input_registers"] == {
+        14: "error: ModbusConnectionError",
+        15: "not asked",
+        17: "not asked",
+    }
+    assert "192.0.2.7" not in str(diagnostics["unmapped_input_registers"])
+
+
+async def test_the_unmapped_registers_are_not_asked_on_a_dead_link(
+    mock_connection: MockModbusConnection,
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Without a full answer from the link, a silence would prove nothing."""
+    mock_connection.for_unit(MOCK_UNIT_ID).fail_requests(ModbusTimeoutError("down"))
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["raw"].startswith("unavailable")
+    assert diagnostics["unmapped_input_registers"] == {}

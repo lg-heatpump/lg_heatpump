@@ -51,3 +51,9 @@ REQUEST_TIMEOUT: Final = 20.0
 # unavailable and back (which a counting helper reads as a state change). A
 # sub-system that has never answered is unavailable at once.
 UNAVAILABLE_AFTER_MISSED_POLLS: Final = 3
+
+# Input registers that no datapoint covers and the poll never reads, but that
+# answer on some units: 14 looks like a temperature channel (a unit without that
+# sensor reads -64.9 C there), 15 and 17 lie between known temperatures. The
+# diagnostics read them once, on request, to find out what they hold.
+UNMAPPED_INPUT_REGISTERS: Final = (14, 15, 17)
