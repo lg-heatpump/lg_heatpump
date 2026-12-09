@@ -12,19 +12,19 @@ Home Assistant integration for **LG heat pumps** — the Therma V family (both R
 siblings that share its Modbus register map. Set up from the UI, polled locally
 over Modbus TCP, with no cloud account and no YAML.
 
-This is the Marketplace (formerly called HACS) build. There are three different ways to control your LG heat pump via Modbus in Home Assistant:
+This is the Marketplace (formerly called HACS) build. There are two different ways to control your LG heat pump via Modbus in Home Assistant:
 
-| Integration         | YAML-based *(legacy)*                                                                                                   | Marketplace Integration *(this repository)*             | Core Integration *(coming soon)*                                                               |
-|:--------------------|:------------------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------|:-----------------------------------------------------------------------------------------------|
-| Installation method | Manually handling of YAML-files                                                                                         | Relatively easy installation via Marketplace            | No installation required, included in HA core - just click "Add device" and select integration |
-| Device library      | No library, hard-coded register map                                                                                     | `lg-heatpump-modbus` (vendored)                         | `lg-heatpump-modbus` (installed via PyPI)                                                      |
-| Modbus library      | `pymodbus`                                                                                                              | `modbus-connection` / `tmodbus`                         | `modbus-connection` / `tmodbus`                                                                |
-| Setup from UI       | No                                                                                                                      | Yes                                                     | Yes                                                                                            |
-| Maintainability     | Hard                                                                                                                    | Medium/Easy                                             | Easy                                                                                           |
-| Limitations         | No UI setup. Entities do not belong to any device. Complicated entity handling. Hard to update. Can cause conflicts with other Modbus communications | Might get breaking changes. Requires at least HA 2026.10 | Not available yet      |
+| Integration         | YAML-based *(legacy)*                                                                                                   | Marketplace Integration *(this repository)*             |
+|:--------------------|:------------------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------|
+| Installation method | Manually handling of YAML-files                                                                                         | Relatively easy installation via Marketplace            |
+| Device library      | No library, hard-coded register map                                                                                     | `lg-heatpump-modbus` (vendored)                         |
+| Modbus library      | `pymodbus`                                                                                                              | `modbus-connection` / `tmodbus`                         |
+| Setup from UI       | No                                                                                                                      | Yes                                                     |
+| Maintainability     | Hard                                                                                                                    | Medium/Easy                                             |
+| Limitations         | No UI setup. Entities do not belong to any device. Complicated entity handling. Hard to update. Can cause conflicts with other Modbus communications | Might get breaking changes. Requires at least HA 2026.10 |
 
 
-Currently, this Marketplace (HACS) integration is the recommended way. 
+This Marketplace integration is the recommended way.
 
 ## What you get
 

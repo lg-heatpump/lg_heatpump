@@ -37,8 +37,7 @@ ignore = [
 ]
 
 [lint.isort]
-# Match Home Assistant core, so a file moves between this repo and core
-# without being reformatted.
+# Match Home Assistant core, to stay consistent with Home Assistant code style.
 combine-as-imports = true
 force-sort-within-sections = true
 known-first-party = ["custom_components", "homeassistant", "tests"]
