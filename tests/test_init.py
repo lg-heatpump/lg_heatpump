@@ -2,7 +2,11 @@
 
 from unittest.mock import patch
 
-from modbus_connection import IllegalDataAddressError, ModbusTimeoutError
+from modbus_connection import (
+    IllegalDataAddressError,
+    ModbusConnectionError,
+    ModbusTimeoutError,
+)
 from modbus_connection.mock import MockModbusConnection
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -351,6 +355,29 @@ async def test_the_first_silent_unmapped_register_ends_the_reading(
         event.address for event in unit.read_events if event.register_type == "input"
     }
     assert not asked & {15, 17}
+
+
+async def test_an_unmapped_register_error_is_reported_without_its_text(
+    mock_connection: MockModbusConnection,
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """The message of a link error can name the gateway, so only its class goes out."""
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    unit.fail_read(
+        14,
+        ModbusConnectionError("could not connect to 192.0.2.7:502"),
+        register_type="input",
+    )
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["unmapped_input_registers"] == {
+        14: "error: ModbusConnectionError",
+        15: "not asked",
+        17: "not asked",
+    }
+    assert "192.0.2.7" not in str(diagnostics["unmapped_input_registers"])
 
 
 async def test_the_unmapped_registers_are_not_asked_on_a_dead_link(

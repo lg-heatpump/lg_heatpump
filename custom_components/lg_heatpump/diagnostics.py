@@ -44,6 +44,8 @@ async def _read_unmapped(unit: ModbusUnit) -> dict[int, int | str]:
     link is shared and serialised, so after the first silence the rest is not
     asked ("not asked") instead of holding up every other device by another
     timeout. A failed link ends the reading the same way.
+
+    This function is deliberately left outside of the device library.
     """
     values: dict[int, int | str] = {}
     stopped = False
@@ -59,7 +61,8 @@ async def _read_unmapped(unit: ModbusUnit) -> dict[int, int | str]:
             values[address] = "no answer"
             stopped = True
         except ModbusError as err:
-            values[address] = f"error: {err}"
+            # The class only: the message may name the gateway or other details.
+            values[address] = f"error: {type(err).__name__}"
             stopped = True
     return values
 
