@@ -127,6 +127,14 @@ Home Assistant is reflected as soon as the heat pump has taken it.
 Each sub-system reads only its own registers. One block the heat pump refuses
 makes only that sub-system's entities unavailable; the rest keep updating.
 
+A request is lost now and then, especially on a serial gateway. A sub-system that
+misses a poll keeps its last values and its entities stay available. They become
+unavailable once it has missed three polls in a row, so after three intervals
+(30 seconds for the measurements, 3 minutes for the settings), plus the time a
+request waits for its timeout. A sub-system that has not answered once since the
+integration started is unavailable at once, and a heat pump that does not answer
+at the first poll leaves the setup retrying.
+
 The integration asks the shared Modbus connection to wait up to 20 seconds for each reply.
 This is a minimum: it never shortens a longer timeout that another integration on
 the same gateway has asked for.
@@ -142,6 +150,13 @@ read was refused. It usually means one of two things:
 - The model is wrong for your installation: Reconfigure the entry and pick one that matches, or open an issue with the
 diagnostics attached.
 - Another application is communicating with the heat pump via Modbus at the same time (e.g., legacy YAML integration, different HA installation, HEMS, or manually ran device library)
+
+**A request is lost now and then.** A few single timeouts an hour on a serial
+gateway are not a fault of the integration: the entities keep their last values
+(see [How it polls](#how-it-polls)), and the diagnostics journal shows them as
+`timeout` and as a sub-system `failed` and `recovered … after: 1`. If they come in
+series or much more often, check the gateway's serial settings and that nothing
+else reads from it.
 
 **A value is obviously wrong.** Download **Diagnostics** from the integration's
 device page and open an issue. The dump contains the raw, undecoded register map,
