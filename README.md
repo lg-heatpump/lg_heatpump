@@ -12,19 +12,23 @@ Home Assistant integration for **LG heat pumps** — the Therma V family (both R
 siblings that share its Modbus register map. Set up from the UI, polled locally
 over Modbus TCP, with no cloud account and no YAML.
 
-This is the Marketplace (formerly called HACS) build. There are three different ways to control your LG heat pump via Modbus in Home Assistant:
+This integration is the successor of the YAML-based
+[homeassistant_lg_therma_v_modbus](https://github.com/basti242/homeassistant_lg_therma_v_modbus)
+package, whose proven register map it builds on. Home Assistant no longer adds new
+integrations to its core (see [here](https://contributors.home-assistant.io/blog/2026/12/01/new-integrations-go-to-the-marketplace/)), so this Marketplace (formerly called HACS) integration is the
+long-term home for controlling your LG heat pump.
 
-| Integration         | YAML-based *(legacy)*                                                                                                   | Marketplace Integration *(this repository)*             | Core Integration *(coming soon)*                                                               |
-|:--------------------|:------------------------------------------------------------------------------------------------------------------------|:--------------------------------------------------------|:-----------------------------------------------------------------------------------------------|
-| Installation method | Manually handling of YAML-files                                                                                         | Relatively easy installation via Marketplace            | No installation required, included in HA core - just click "Add device" and select integration |
-| Device library      | No library, hard-coded register map                                                                                     | `lg-heatpump-modbus` (vendored)                         | `lg-heatpump-modbus` (installed via PyPI)                                                      |
-| Modbus library      | `pymodbus`                                                                                                              | `modbus-connection` / `tmodbus`                         | `modbus-connection` / `tmodbus`                                                                |
-| Setup from UI       | No                                                                                                                      | Yes                                                     | Yes                                                                                            |
-| Maintainability     | Hard                                                                                                                    | Medium/Easy                                             | Easy                                                                                           |
-| Limitations         | No UI setup. Entities do not belong to any device. Complicated entity handling. Hard to update. Can cause conflicts with other Modbus communications | Might get breaking changes. Requires at least HA 2026.10 | Not available yet      |
+Compared to the YAML package, you get:
 
+- Setup from the UI, with no YAML files to maintain.
+- A proper device with all entities grouped under it.
+- Easy updates via the Marketplace.
+- A maintained device library (`lg-heatpump-modbus`, vendored) and modern Modbus stack (`modbus-connection` / `tmodbus` 
+  instead of `pymodbus`), so it plays nicer with other Modbus communication in Home Assistant.
 
-Currently, this Marketplace (HACS) integration is the recommended way. 
+Things to keep in mind: The integration is still young and may get breaking changes, and it
+requires at least Home Assistant 2026.10. Coming from the YAML package? See
+[Migrating from the legacy YAML package](#migrating-from-the-legacy-yaml-package).
 
 ## What you get
 
