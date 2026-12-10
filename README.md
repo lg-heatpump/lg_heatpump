@@ -152,6 +152,8 @@ device page and open an issue. The dump contains the raw, undecoded register map
 which is what makes a scaling or address bug fixable.
 
 **No connection was established**, e.g., `read_input_registers(0, 5): Response timeout after 10.0 seconds`.  This is a known issue on the Waveshare RS232/485 TO ETH adapter. In its web interface, set the `ModbusTCP Poll` to disabled.
+
+**Occasional timeouts on a Waveshare RS232/485 TO ETH adapter.** In the RS485 settings, keep `UART Packet Time` at `100` ms and `UART Packet Length` at `128` chars instead of automatic framing (`0` / `0`). On an LG Therma V at 9600 8N1, automatic framing roughly tripled the rate of single request timeouts (about 7.5 instead of 2.4 per hour, see #74). Connecting the cable shield to the gateway's GND made no measurable difference.
  
 **Something went wrong a while ago.** The same download carries a **journal**
 that is always on: the last 2000 Modbus requests (function, address, duration,
