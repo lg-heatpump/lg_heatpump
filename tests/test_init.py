@@ -15,6 +15,7 @@ from custom_components.lg_heatpump.const import (
     CONF_UNIT_ID,
     DOMAIN,
     REQUEST_TIMEOUT,
+    UNAVAILABLE_AFTER_MISSED_POLLS,
 )
 from custom_components.lg_heatpump.diagnostics import async_get_config_entry_diagnostics
 from homeassistant.config_entries import ConfigEntryState
@@ -275,7 +276,8 @@ async def test_last_poll_sensors_keep_reporting_when_a_poll_fails(
         assert state.state not in {"unavailable", "unknown"}
 
     mock_connection.for_unit(MOCK_UNIT_ID).fail_requests(ModbusTimeoutError())
-    await runtime_data.readings.async_refresh()
+    for _ in range(UNAVAILABLE_AFTER_MISSED_POLLS):
+        await runtime_data.readings.async_refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert not runtime_data.readings.last_update_success
