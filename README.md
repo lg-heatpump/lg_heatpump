@@ -36,7 +36,7 @@ requires at least Home Assistant 2026.10. Coming from the YAML package? See
 | :------- | :------- |
 | `climate` | One thermostat per water circuit, following the heat pump's own control method |
 | `water_heater` | The domestic hot water tank |
-| `sensor` | Temperatures, pressures, flow rate (0 while the water pump is off), compressor speed, error code, energy state; plus three diagnostic sensors (disabled by default): the time of the last measurement and settings poll, and the flow rate as the unit reports it |
+| `sensor` | Temperatures, pressures, flow rate (0 while the water pump is off), compressor speed, error code, energy state, and on the energy models the lifetime energy counters (see [Choosing the model](#choosing-the-model)); plus three diagnostic sensors (disabled by default): the time of the last measurement and settings poll, and the flow rate as the unit reports it |
 | `binary_sensor` | Compressor, pumps, defrost, backup heater, disinfection, fault flags; plus two debug sensors (disabled by default) that turn on when a measurement or settings poll failed, fully or in part |
 | `button` | Refresh data now: polls the measurements and the settings immediately, outside the regular schedule |
 | `switch` | Power, silent mode, disinfection |
@@ -111,9 +111,25 @@ read plan and the entities that get created.
 | LG Therma V | 2 | ✔ | ✔ | ✔ |
 | LG Therma V (single circuit) | 1 | ✔ | | |
 | LG Therma V (heating only) | 2 | | ✔ | ✔ |
+| LG Therma V (single circuit, heating only) | 1 | | | |
+| LG Therma V (with energy counters) | 2 | ✔ | ✔ | ✔ |
+| LG Therma V (single circuit, with energy counters) | 1 | ✔ | | |
 
 If your installation is not covered, pick the closest match and open an issue —
 a variant is added to the device library as data, not as code.
+
+**The two models with energy counters** additionally read the lifetime energy
+counters of the heat pump (input registers 38 to 51) and create five sensors for
+them: electrical energy in total, for heating, for cooling (disabled by default,
+it reads 0 on a unit that does not cool) and for hot water, and the heat produced
+in total. They are `total_increasing` energy sensors in kWh, so Home Assistant
+keeps long-term statistics for them and the energy dashboard can use them.
+
+Choose one of these models only where your unit serves the counters. LG lists
+them in its Application Guide as a new function for units produced after December
+2023. They were read successfully on an HM091MR (R32), and another integration
+reads them on an HM123HF (R290, 12 kW). A unit that does not serve them stays
+silent, and then every poll waits for a request timeout, so check first.
 
 ## How it polls
 

@@ -14,6 +14,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     REVOLUTIONS_PER_MINUTE,
     EntityCategory,
+    UnitOfEnergy,
     UnitOfPressure,
     UnitOfTemperature,
     UnitOfVolumeFlowRate,
@@ -74,6 +75,26 @@ def _pressure(attribute: str) -> LgHeatPumpSensorDescription:
     )
 
 
+def _energy(attribute: str, *, enabled: bool = True) -> LgHeatPumpSensorDescription:
+    """Describe a lifetime energy counter.
+
+    These counters exist only on the energy models, so a unit without the block
+    never gets them; ``total_increasing`` lets Home Assistant keep long-term
+    statistics and use them in the energy dashboard.
+    """
+    return LgHeatPumpSensorDescription(
+        key=attribute,
+        translation_key=attribute,
+        component="energy",
+        attribute=attribute,
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=1,
+        entity_registry_enabled_default=enabled,
+    )
+
+
 SENSOR_DESCRIPTIONS: tuple[LgHeatPumpSensorDescription, ...] = (
     _temperature("outdoor_temperature", diagnostic=False),
     _temperature("water_inlet_temperature", diagnostic=False),
@@ -92,6 +113,11 @@ SENSOR_DESCRIPTIONS: tuple[LgHeatPumpSensorDescription, ...] = (
     _pressure("refrigerant_high_pressure"),
     _pressure("refrigerant_low_pressure"),
     _pressure("water_pressure"),
+    _energy("total_energy_usage"),
+    _energy("heating_energy_usage"),
+    _energy("cooling_energy_usage", enabled=False),
+    _energy("dhw_energy_usage"),
+    _energy("total_heat_production"),
     LgHeatPumpSensorDescription(
         key="water_flow_rate",
         translation_key="water_flow_rate",
