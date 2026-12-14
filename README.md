@@ -137,6 +137,17 @@ the same gateway has asked for.
 
 ## Troubleshooting
 
+**The heat pump shows CH03 and switches off.** On one unit (an HM093HFX outdoor unit
+with an HN1639HC hydraulic unit, R290 9 kW), a heat pump that has been polled over
+Modbus shows the error CH03 on its display and switches off when the requests stop,
+for example when Home Assistant is off for longer. How long that takes is not known.
+To get it running again, either resume the Modbus requests (start Home Assistant
+again) or restart the heat pump at its fuse; it then runs normally again, also
+without Modbus. Someone has to do this, which is worth knowing if you are away for
+longer. This is reported for that one unit, and it is not known whether other models
+behave the same. A different case, CH03 while the requests kept arriving, was
+reported on an HM163MR.U34 in #80 and #81; its cause is not known.
+
 **The entry never finishes setting up.** The heat pump is not answering. Check
 the gateway is reachable, the unit ID matches, and no client outside Home Assistant is polling
 the bus — a Modbus device answers one request at a time.
