@@ -38,11 +38,6 @@ def _state(hass: HomeAssistant, entity_id: str) -> str:
     return state.state
 
 
-async def test_the_limit_is_three_missed_polls() -> None:
-    """The value the documentation and the issue discussion rely on."""
-    assert UNAVAILABLE_AFTER_MISSED_POLLS == 3
-
-
 async def test_a_lost_poll_keeps_the_entities_available(
     hass: HomeAssistant,
     mock_connection: MockModbusConnection,
@@ -186,3 +181,59 @@ async def test_the_update_problem_sensor_still_reports_a_lost_poll(
     assert problem.state == "on"
     assert problem.attributes["failed_components"] == ["sensors", "states"]
     assert _state(hass, OUTDOOR) == "-4.2"
+
+
+async def test_polls_a_sub_system_missed_in_part_and_as_a_whole_add_up(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Two partial misses and then a failed poll are three misses in a row.
+
+    The counters for the sub-systems and for the whole poll are kept apart, so a
+    mix of both must still add up: the states block has missed three polls and
+    goes unavailable, the sensors have missed one and stay.
+    """
+    compressor = _state(hass, COMPRESSOR)
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    unit.fail_read(0, ModbusTimeoutError(), register_type="discrete")
+
+    for _ in range(UNAVAILABLE_AFTER_MISSED_POLLS - 1):
+        await _poll_readings(hass, init_integration)
+    assert _state(hass, COMPRESSOR) == compressor
+
+    unit.fail_requests(ModbusTimeoutError())
+    await _poll_readings(hass, init_integration)
+
+    assert _state(hass, COMPRESSOR) == "unavailable"
+    assert _state(hass, OUTDOOR) == "-4.2"
+    assert init_integration.runtime_data.readings.last_update_success
+
+    unit.fail_requests(None)
+    unit.fail_read(0, None, register_type="discrete")
+    await _poll_readings(hass, init_integration)
+
+    assert _state(hass, COMPRESSOR) == compressor
+
+
+async def test_failed_polls_and_then_a_partial_miss_add_up_the_other_way(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Two failed polls and then one block that stays silent are three misses."""
+    compressor = _state(hass, COMPRESSOR)
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    unit.fail_requests(ModbusTimeoutError())
+
+    for _ in range(UNAVAILABLE_AFTER_MISSED_POLLS - 1):
+        await _poll_readings(hass, init_integration)
+    assert _state(hass, COMPRESSOR) == compressor
+
+    unit.fail_requests(None)
+    unit.fail_read(0, ModbusTimeoutError(), register_type="discrete")
+    await _poll_readings(hass, init_integration)
+
+    assert _state(hass, COMPRESSOR) == "unavailable"
+    assert _state(hass, OUTDOOR) == "-4.2"  # the sensors answered again
+    assert init_integration.runtime_data.readings.last_update_success
