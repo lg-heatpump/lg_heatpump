@@ -12,6 +12,8 @@ import asyncio
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
+from modbus_connection import ModbusTimeoutError
+
 from homeassistant.components.number import (
     ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
@@ -73,6 +75,30 @@ class _StaleUntilSleep:
 
     def __getattr__(self, name: str) -> Any:
         return getattr(asyncio, name)
+
+
+class _LoseRereads(_StaleUntilSleep):
+    """The stale unit, but the first ``lost`` re-reads get no answer at all."""
+
+    def __init__(
+        self,
+        unit: MockModbusUnit,
+        space: str,
+        address: int,
+        stale: Any,
+        *,
+        lost: int,
+    ) -> None:
+        super().__init__(unit, space, address, stale, waits=99)
+        self._unit = unit
+        self.lost = lost
+
+    async def sleep(self, delay: float) -> None:
+        self._unit.fail_requests(
+            ModbusTimeoutError("silent") if self.lost > 0 else None
+        )
+        self.lost -= 1
+        await super().sleep(delay)
 
 
 async def _settle(hass: HomeAssistant, entry: MockConfigEntry) -> None:
@@ -187,7 +213,53 @@ async def test_a_value_the_device_never_takes_is_reported(
     assert unconfirmed["value"] == 3
     assert unconfirmed["reads"] == -2
     assert unconfirmed["rereads"] == 2
+    assert unconfirmed["answered"] == 2
     assert "still reports -2 after 2 re-reads" in caplog.text
+
+
+async def test_rereads_that_get_no_answer_are_reported_as_such(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_connection: MockModbusConnection,
+    caplog: Any,
+) -> None:
+    """A lost re-read leaves the old value; it must not be reported as the device's."""
+    await _settle(hass, init_integration)
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    fake = _LoseRereads(unit, "holding", SHIFT_REGISTER, SHIFT_STALE, lost=99)
+    with patch(ASYNCIO, fake):
+        await _set_shift(hass, 3)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    unit.fail_requests(None)
+
+    (unconfirmed,) = _events(init_integration, "write_unconfirmed")
+    assert unconfirmed["value"] == 3
+    assert unconfirmed["reads"] is None
+    assert unconfirmed["rereads"] == 2
+    assert unconfirmed["answered"] == 0
+    assert "answered none of the 2 re-reads" in caplog.text
+    assert "still reports" not in caplog.text
+
+
+async def test_answered_and_lost_rereads_are_counted_apart(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_connection: MockModbusConnection,
+    caplog: Any,
+) -> None:
+    """One lost and one answered re-read: only the answered one is the device's word."""
+    await _settle(hass, init_integration)
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    fake = _LoseRereads(unit, "holding", SHIFT_REGISTER, SHIFT_STALE, lost=1)
+    with patch(ASYNCIO, fake):
+        await _set_shift(hass, 3)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    (unconfirmed,) = _events(init_integration, "write_unconfirmed")
+    assert unconfirmed["reads"] == -2
+    assert unconfirmed["rereads"] == 2
+    assert unconfirmed["answered"] == 1
+    assert "still reports -2 in the 1 of 2 re-reads it answered" in caplog.text
 
 
 async def test_a_newer_write_supersedes_the_pending_confirmation(
