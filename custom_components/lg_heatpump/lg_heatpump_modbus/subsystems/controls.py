@@ -4,6 +4,8 @@ These are the values a controller writes. Reading them back is how the heat
 pump reports what it is currently configured to do.
 
 Some manuals have the address tables listed as input registers (0x04), that is wrong, those would be read-only.
+
+Additional optional holdings that not every unit serves are in ``limits.py``.
 """
 
 from __future__ import annotations
