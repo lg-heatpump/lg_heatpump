@@ -117,6 +117,12 @@
     "number": {
       "shift_in_auto_mode": {
         "name": "Circuit {circuit} setpoint shift"
+      },
+      "compressor_modulation_limit": {
+        "name": "Maximum compressor modulation"
+      },
+      "power_limit": {
+        "name": "Power limit"
       }
     },
     "select": {
@@ -292,6 +298,9 @@
       },
       "trigger_emergency_operation": {
         "name": "Trigger emergency operation"
+      },
+      "power_limit_enable": {
+        "name": "Power limit enable"
       }
     },
     "water_heater": {
@@ -309,6 +318,9 @@
     },
     "no_component_answered": {
       "message": "The heat pump did not answer any of the registers that were read."
+    },
+    "invalid_value": {
+      "message": "The value cannot be set: {error}"
     }
   }
 }

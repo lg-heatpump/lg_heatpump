@@ -12,6 +12,7 @@ from modbus_connection import (
     ModbusTimeoutError,
     ModbusUnit,
 )
+from modbus_connection.mock import MockModbusUnit
 import pytest
 
 from custom_components.lg_heatpump.const import DOMAIN
@@ -135,6 +136,16 @@ async def test_the_gateway_address_is_redacted_inside_error_texts(
     assert diagnostics["raw"] == ("unavailable: could not connect to **REDACTED**:502")
 
 
+@pytest.fixture
+def no_optional_limits(mock_unit: MockModbusUnit) -> None:
+    """Keep the limits silent: finding one reloads the entry, and so the journal."""
+    for register_type, address in (("holding", 23), ("holding", 24), ("coil", 6)):
+        mock_unit.fail_read(
+            address, ModbusTimeoutError("no answer"), register_type=register_type
+        )
+
+
+@pytest.mark.usefixtures("no_optional_limits")
 async def test_a_write_is_kept_with_its_value(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
