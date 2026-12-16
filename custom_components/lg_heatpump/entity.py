@@ -105,6 +105,7 @@ class LgHeatPumpEntity(CoordinatorEntity[LgHeatPumpCoordinator]):
         coordinator = self.coordinator
         return (
             coordinator.last_update_success
+            and coordinator.data is not None
             and self.entity_description.component in coordinator.data.updated
         )
 
@@ -143,7 +144,7 @@ class LgHeatPumpEntity(CoordinatorEntity[LgHeatPumpCoordinator]):
             )
         elif answered < rereads:
             LOGGER.warning(
-                "%s: wrote %s = %s, but the device still reports %s in the %d of %d"
+                "%s: wrote %s = %s, but the device still reports %s in %d of %d"
                 " re-reads it answered",
                 self.coordinator.name,
                 attribute,

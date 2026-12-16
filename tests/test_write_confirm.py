@@ -259,7 +259,7 @@ async def test_answered_and_lost_rereads_are_counted_apart(
     assert unconfirmed["reads"] == -2
     assert unconfirmed["rereads"] == 2
     assert unconfirmed["answered"] == 1
-    assert "still reports -2 in the 1 of 2 re-reads it answered" in caplog.text
+    assert "still reports -2 in 1 of 2 re-reads it answered" in caplog.text
 
 
 async def test_a_newer_write_supersedes_the_pending_confirmation(
