@@ -230,7 +230,7 @@
         "name": "Stromverbrauch Warmwasser"
       },
       "total_heat_production": {
-        "name": "Erzeugte Wärme gesamt"
+        "name": "Erzeugte Wärmemenge gesamt"
       },
       "water_pressure": {
         "name": "Wasserdruck"
