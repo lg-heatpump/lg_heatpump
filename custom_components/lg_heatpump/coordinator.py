@@ -19,12 +19,12 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util.dt import utcnow
 
-from .const import DOMAIN, LOGGER, MANUFACTURER
+from .const import DOMAIN, LOGGER, MANUFACTURER, UNAVAILABLE_AFTER_MISSED_POLLS
 from .journal import outcome_of
 from .lg_heatpump_modbus import SETTING_COMPONENTS, UpdateReport
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+    from collections.abc import Awaitable, Callable, Iterable
     from datetime import timedelta
 
     from modbus_connection import ModbusUnit
@@ -70,6 +70,12 @@ class LgHeatPumpCoordinator(DataUpdateCoordinator[UpdateReport]):
         self.journal_table = ""
         """Which table this coordinator polls, as the journal names it."""
         self._consecutive_failures: dict[str, int] = {}
+        self._missed_polls: dict[str, int] = {}
+        """Polls in a row each sub-system gave no fresh values; decides availability."""
+        self._answered: set[str] = set()
+        """Sub-systems that have answered at least once, so they hold values."""
+        self._failed_polls = 0
+        """Polls in a row that failed as a whole (nothing answered)."""
         self.last_poll_time: datetime | None = None
         """When the last poll finished, whether it succeeded or not."""
 
@@ -92,6 +98,44 @@ class LgHeatPumpCoordinator(DataUpdateCoordinator[UpdateReport]):
             name=entry.title,
         )
 
+    def is_unavailable(self, component: str) -> bool:
+        """Return whether a sub-system has missed too many polls to be trusted.
+
+        One or two missed polls leave its last values in place and its entities
+        available. A sub-system that has never answered holds no values, so a
+        single miss is enough.
+        """
+        missed = self._missed_polls.get(component, 0)
+        if not missed:
+            return False
+        return (
+            missed >= UNAVAILABLE_AFTER_MISSED_POLLS or component not in self._answered
+        )
+
+    def _polled_names(self) -> set[str]:
+        """Return the sub-systems this coordinator polls, per the last report."""
+        if self.data is None:
+            return set()
+        return {*self.data.updated, *self.data.failed}
+
+    def _count_missed(self, names: Iterable[str]) -> None:
+        """Count one more missed poll for each of ``names``."""
+        for name in names:
+            self._missed_polls[name] = self._missed_polls.get(name, 0) + 1
+
+    def _tolerate_failed_poll(self) -> bool:
+        """Count a poll that failed as a whole; return whether to ride it out.
+
+        The previous data stays until the third failure in a row. The first poll
+        of a setup has no previous data and fails at once, so a dead link still
+        leaves the entry retrying.
+        """
+        self._failed_polls += 1
+        return (
+            self.data is not None
+            and self._failed_polls < UNAVAILABLE_AFTER_MISSED_POLLS
+        )
+
     async def _async_update_data(self) -> UpdateReport:
         """Poll the heat pump, or fail the update if nothing answered."""
         start = time.monotonic()
@@ -107,6 +151,11 @@ class LgHeatPumpCoordinator(DataUpdateCoordinator[UpdateReport]):
                 )
             # A dead link or a device that answers nothing reaches here; a
             # single refused block lands in report.failed instead.
+            polled = self._polled_names()
+            self._count_missed(polled)
+            if self._tolerate_failed_poll():
+                # Said as it was: the poll failed, the entities keep their values.
+                return UpdateReport(failed=dict.fromkeys(sorted(polled), error))
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="modbus_error",
@@ -119,13 +168,21 @@ class LgHeatPumpCoordinator(DataUpdateCoordinator[UpdateReport]):
                 updated=report.updated,
                 failed=report.failed,
             )
+        self._answered.update(report.updated)
+        for name in report.updated:
+            self._missed_polls.pop(name, None)
+        self._count_missed(report.failed)
         if not report.updated:
+            if self._tolerate_failed_poll():
+                self._log_transitions(report)
+                return report
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="no_component_answered",
             ) from ExceptionGroup(
                 "no sub-system answered", list(report.failed.values())
             )
+        self._failed_polls = 0
         self._log_transitions(report)
         return report
 

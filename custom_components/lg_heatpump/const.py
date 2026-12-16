@@ -44,6 +44,14 @@ WRITE_CONFIRM_DELAYS: Final = (3.0, 6.0)
 # never shortens anyone else's.
 REQUEST_TIMEOUT: Final = 20.0
 
+# Single Modbus requests are lost now and then on a serial gateway (a few an hour
+# on one reported installation, all of them answered on the next poll). A sub-system
+# that misses a poll keeps its last values and its entities stay available until it
+# has missed this many polls in a row, so one lost frame no longer flips them to
+# unavailable and back (which a counting helper reads as a state change). A
+# sub-system that has never answered is unavailable at once.
+UNAVAILABLE_AFTER_MISSED_POLLS: Final = 3
+
 # Input registers that no datapoint covers and the poll never reads, but that
 # answer on some units: 14 looks like a temperature channel (a unit without that
 # sensor reads -64.9 C there), 15 and 17 lie between known temperatures. The

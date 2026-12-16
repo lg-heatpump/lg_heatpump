@@ -126,10 +126,14 @@ class LgHeatPumpEntity(CoordinatorEntity[LgHeatPumpCoordinator]):
     @property
     @override
     def available(self) -> bool:
-        """Return whether this entity's sub-system answered the last poll."""
+        """Return whether this entity's sub-system is still answering.
+
+        A sub-system keeps its last values through a missed poll or two; see
+        :data:`~.const.UNAVAILABLE_AFTER_MISSED_POLLS`.
+        """
         if not super().available:
             return False
-        return self.entity_description.component not in self.coordinator.data.failed
+        return not self.coordinator.is_unavailable(self.entity_description.component)
 
 
 def served(runtime_data: LgHeatPumpRuntimeData, attribute: str) -> bool:
@@ -160,13 +164,15 @@ class LgHeatPumpSpanningEntity(LgHeatPumpEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return whether every sub-system this entity reads answered."""
+        """Return whether every sub-system this entity reads is still answering."""
         readings = self.runtime_data.readings
         settings = self.runtime_data.settings
         if not (readings.last_update_success and settings.last_update_success):
             return False
-        failed = set(readings.data.failed) | set(settings.data.failed)
-        return not failed & self._components
+        return not any(
+            self.runtime_data.coordinator_for(component).is_unavailable(component)
+            for component in self._components
+        )
 
     @property
     def _components(self) -> frozenset[str]:
