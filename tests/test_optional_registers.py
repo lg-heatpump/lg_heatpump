@@ -1,5 +1,7 @@
 """Tests for the optional limits: probed once, remembered, polled only where served."""
 
+import asyncio
+import time
 from unittest.mock import patch
 
 from modbus_connection import (
@@ -14,6 +16,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.lg_heatpump.const import DOMAIN
 from custom_components.lg_heatpump.diagnostics import async_get_config_entry_diagnostics
 from custom_components.lg_heatpump.optional_registers import (
+    LIMIT_ADDRESSES,
+    NOT_SERVED_TTL,
     fingerprint,
     pending,
     restore,
@@ -86,11 +90,14 @@ def _record(
     identity: dict[str, int] = IDENTITY,
     support: dict[str, bool] | None = None,
     fp: str | None = None,
+    age: float = 0,
 ) -> dict[str, object]:
+    support = ALL_FALSE if support is None else support
     return {
         "fingerprint": fp or fingerprint(),
         "identity": identity,
-        "support": ALL_FALSE if support is None else support,
+        "support": support,
+        "probed_at": dict.fromkeys(support, time.time() - age),
     }
 
 
@@ -124,6 +131,31 @@ def test_restore_rules(
 ) -> None:
     """Stored answers are believed only for the same questions and the same unit."""
     assert restore(record, fingerprint(), identity) == (expected, reason)
+
+
+def test_a_negative_answer_is_asked_again_after_a_week() -> None:
+    """Only "not served" expires; a found register stays."""
+    old = NOT_SERVED_TTL + 60
+    record = _record(
+        support={"power_limit": True, "power_limit_enable": False}, age=old
+    )
+    assert restore(record, fingerprint(), IDENTITY) == ({"power_limit": True}, "hit")
+    fresh = _record(support={"power_limit_enable": False}, age=NOT_SERVED_TTL - 60)
+    assert restore(fresh, fingerprint(), IDENTITY) == (
+        {"power_limit_enable": False},
+        "hit",
+    )
+    undated = {**fresh, "probed_at": None}
+    assert restore(undated, fingerprint(), IDENTITY) == ({}, "hit")
+
+
+def test_the_addresses_come_from_the_library() -> None:
+    """The register map is not repeated here."""
+    assert LIMIT_ADDRESSES == {
+        "compressor_modulation_limit": ("holding", 23),
+        "power_limit": ("holding", 24),
+        "power_limit_enable": ("coil", 6),
+    }
 
 
 def test_pending_keeps_the_probing_order() -> None:
@@ -217,14 +249,15 @@ async def _setup_with_stored(
     unit: MockModbusUnit,
     entry: MockConfigEntry,
     hass_storage: dict,
+    age: float = 0,
     **served: bool,
 ) -> None:
-    """Set up with answers stored for this unit's identity."""
+    """Set up with answers stored for this unit's identity, found ``age`` s ago."""
     support = {**ALL_FALSE, **served}
     hass_storage[f"{DOMAIN}.{entry.entry_id}.optional_registers"] = {
         "version": 1,
         "key": f"{DOMAIN}.{entry.entry_id}.optional_registers",
-        "data": _record(identity=_identity(unit), support=support),
+        "data": _record(identity=_identity(unit), support=support, age=age),
     }
     await _setup(hass, entry)
 
@@ -251,6 +284,52 @@ async def test_stored_answers_for_the_same_unit_need_no_probe(
 
     assert _limit_reads(mock_unit) == []
     assert hass.states.get(SENSOR).attributes["source"] == "hit"
+
+
+@pytest.mark.usefixtures("patched_connection")
+async def test_old_negative_answers_are_asked_again(
+    hass: HomeAssistant,
+    mock_unit: MockModbusUnit,
+    mock_config_entry: MockConfigEntry,
+    hass_storage: dict,
+) -> None:
+    """A "not served" from a busy moment does not stay for good."""
+    await _setup_with_stored(
+        hass, mock_unit, mock_config_entry, hass_storage, age=NOT_SERVED_TTL + 60
+    )
+    mock_unit.read_events.clear()
+
+    await _poll_settings(hass, mock_config_entry)
+
+    assert _limit_reads(mock_unit) == [("holding", 23)]
+
+
+@pytest.mark.usefixtures("patched_connection")
+async def test_a_slow_probe_does_not_hold_up_the_poll(
+    hass: HomeAssistant,
+    mock_unit: MockModbusUnit,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The poll returns while the probe waits; only one probe runs at a time."""
+    await _setup(hass, mock_config_entry)
+    runtime = mock_config_entry.runtime_data
+    release = asyncio.Event()
+    asked: list[str] = []
+
+    async def slow_probe(name: str) -> bool:
+        asked.append(name)
+        await release.wait()
+        return False
+
+    with patch.object(runtime.device, "async_probe_limit", slow_probe):
+        await runtime.settings.async_refresh()  # returns although the probe waits
+        await runtime.settings.async_refresh()  # and does not start a second one
+        await asyncio.sleep(0)
+        assert asked == ["compressor_modulation_limit"]
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert runtime.optional_registers.support == {"compressor_modulation_limit": False}
 
 
 @pytest.mark.usefixtures("patched_connection")

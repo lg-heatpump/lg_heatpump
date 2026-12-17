@@ -9,11 +9,16 @@ reads none of them until told which ones the unit serves
 
 The rules:
 
+* **A "not served" is asked again after a week**: a busy gateway can swallow a
+  request, and a silence is then mistaken for missing hardware. A found register
+  is kept; only the negative answers expire, one probe per poll as below.
 * **One probe per settings poll**, and only after that poll answered in full.
   The answered poll is the witness that a silence means "not served" rather than
   "gateway down". One probe per poll keeps a unit serving none of the three from
   stalling the link for three timeouts in a row.
 * **No probe during setup**, so a silent register does not hold up the start.
+* **The probe runs in the background**, so a silent register (one request
+  timeout) does not hold up the poll that triggered it.
 * **A failed link is no answer**: the probe is repeated on a later poll.
 * **The answer is stored per config entry** and trusted on later starts only if
   the questions are the same and the unit still reports the same identity
@@ -28,12 +33,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, LOGGER
 from .lg_heatpump_modbus import LIMIT_DATAPOINTS
+from .lg_heatpump_modbus.subsystems.limits import Limits
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -46,12 +53,47 @@ STORAGE_VERSION = 1
 #: Sub-systems that must have answered before a silence counts as an answer.
 WITNESS_COMPONENTS: frozenset[str] = frozenset({"controls", "switches"})
 
-#: Where each limit lives, for the diagnostic sensor and the fingerprint.
-LIMIT_ADDRESSES: dict[str, tuple[str, int]] = {
-    "compressor_modulation_limit": ("holding", 23),
-    "power_limit": ("holding", 24),
-    "power_limit_enable": ("coil", 6),
-}
+#: A negative answer is asked again after this long (seconds): one week.
+NOT_SERVED_TTL = 7 * 24 * 3600
+
+
+def _limit_addresses() -> dict[str, tuple[str, int]]:
+    """Return where the library puts each limit, for the sensor and the fingerprint."""
+    limits = Limits(None)  # type: ignore[arg-type]  # only the layout is read
+    addresses: dict[str, tuple[str, int]] = {}
+    for name in LIMIT_DATAPOINTS:
+        metadata = limits.require_metadata_for(name)
+        if metadata.register_type is None or metadata.address is None:
+            raise RuntimeError(f"the library gives no address for {name}")
+        addresses[name] = (metadata.register_type, metadata.address)
+    return addresses
+
+
+#: Where each limit lives, read from the library, for the sensor and the fingerprint.
+LIMIT_ADDRESSES: dict[str, tuple[str, int]] = _limit_addresses()
+
+
+def _probed_at(record: Any) -> dict[str, float]:
+    """Return when each stored answer was found, ignoring anything malformed."""
+    stamps = record.get("probed_at") if isinstance(record, dict) else None
+    if not isinstance(stamps, dict):
+        return {}
+    return {
+        name: float(value)
+        for name, value in stamps.items()
+        if name in LIMIT_DATAPOINTS and type(value) in (int, float)
+    }
+
+
+def expire(
+    support: dict[str, bool], probed_at: dict[str, float], now: float
+) -> dict[str, bool]:
+    """Return ``support`` without the negative answers older than a week."""
+    return {
+        name: served
+        for name, served in support.items()
+        if served or now - probed_at.get(name, 0.0) < NOT_SERVED_TTL
+    }
 
 
 def fingerprint() -> str:
@@ -71,13 +113,17 @@ def identity_of(device: LgHeatPump) -> dict[str, int]:
 
 
 def restore(
-    record: Any, current_fingerprint: str, identity: dict[str, int]
+    record: Any,
+    current_fingerprint: str,
+    identity: dict[str, int],
+    now: float | None = None,
 ) -> tuple[dict[str, bool], str]:
     """Return what a stored record lets us believe now, and why.
 
     ``miss`` (nothing stored), ``invalid``, ``definitions_changed`` and
     ``identity_changed`` believe nothing; ``positive_only`` believes only the
-    served ones; ``hit`` believes all of it.
+    served ones; ``hit`` believes all of it, except negative answers older than
+    :data:`NOT_SERVED_TTL`, which are asked again.
     """
     if not isinstance(record, dict) or not record:
         return {}, "miss"
@@ -96,7 +142,8 @@ def restore(
         return {}, "identity_changed"
     if not identity or not stored_identity:
         return {name: True for name, value in clean.items() if value}, "positive_only"
-    return clean, "hit"
+    now = time.time() if now is None else now
+    return expire(clean, _probed_at(record), now), "hit"
 
 
 def pending(support: dict[str, bool]) -> tuple[str, ...]:
@@ -116,6 +163,9 @@ class OptionalRegisters:
         """How :attr:`support` came about: a ``restore`` reason or ``probed``."""
         self.armed = False
         """Whether probing may start; set once setup has finished."""
+        self.probed_at: dict[str, float] = {}
+        """When each answer was found (epoch seconds), to expire the negative ones."""
+        self._probing = False
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.optional_registers"
         )
@@ -132,6 +182,11 @@ class OptionalRegisters:
             )
             record = None
         self.support, self.source = restore(record, fingerprint(), identity_of(device))
+        self.probed_at = {
+            name: stamp
+            for name, stamp in _probed_at(record).items()
+            if name in self.support
+        }
         LOGGER.debug(
             "%s: optional registers %s (%s)",
             self.entry.title,
@@ -143,12 +198,32 @@ class OptionalRegisters:
     async def async_after_settings_poll(
         self, device: LgHeatPump, report: UpdateReport
     ) -> None:
-        """Probe one unknown limit, if this poll proved the link alive."""
-        if not self.armed or not (todo := pending(self.support)):
+        """Start probing one unknown limit, if this poll proved the link alive.
+
+        The probe runs in the background: a silent register costs one request
+        timeout, which must not hold up the poll that found the link alive.
+        """
+        if not self.armed or self._probing:
+            return
+        self.support = expire(self.support, self.probed_at, time.time())
+        if not (todo := pending(self.support)):
             return
         if WITNESS_COMPONENTS - set(report.updated):
             return
-        name = todo[0]
+        self._probing = True
+        self.entry.async_create_background_task(
+            self.hass,
+            self._async_probe(device, todo[0]),
+            f"{DOMAIN} probe {todo[0]}",
+        )
+
+    async def _async_probe(self, device: LgHeatPump, name: str) -> None:
+        try:
+            await self._async_probe_one(device, name)
+        finally:
+            self._probing = False
+
+    async def _async_probe_one(self, device: LgHeatPump, name: str) -> None:
         served = await device.async_probe_limit(name)
         if served is None:
             LOGGER.debug("%s: probe of %s hit a link failure", self.entry.title, name)
@@ -163,6 +238,7 @@ class OptionalRegisters:
             address,
         )
         self.support[name] = served
+        self.probed_at[name] = time.time()
         self.source = "probed"
         await self._async_save(device)
         if served:
@@ -175,6 +251,7 @@ class OptionalRegisters:
                     "fingerprint": fingerprint(),
                     "identity": identity_of(device),
                     "support": dict(self.support),
+                    "probed_at": dict(self.probed_at),
                 }
             )
         except Exception as error:  # noqa: BLE001 - a lost cache only costs probes

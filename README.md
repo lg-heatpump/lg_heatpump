@@ -161,6 +161,13 @@ them is left until it has been confirmed on a unit that serves them.
 The answers are kept for the same unit only: if the unit reports a different
 identity (input 9997/9998), they are asked again.
 
+A "not served" is asked again after a week, because a busy gateway can swallow a
+request and a silence is then taken for missing hardware. The probe runs in the
+background, so the timeout of a silent register does not hold up the settings
+poll. A register once found served is kept. After a change of the unit that
+leaves its identity the same, such as a new main board, wait for the week to pass
+or remove and add the integration again.
+
 ## Troubleshooting
 
 **The heat pump shows CH03 and switches off.** On one unit (an HM093HFX outdoor unit
