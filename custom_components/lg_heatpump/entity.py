@@ -96,32 +96,72 @@ class LgHeatPumpEntity(CoordinatorEntity[LgHeatPumpCoordinator]):
             return math.isclose(reported, value, abs_tol=1e-6)
         return reported == value
 
+    def _answered(self) -> bool:
+        """Return whether the last refresh got an answer for this sub-system.
+
+        A re-read that is lost leaves the previous value in place, and that value
+        says nothing about what the device holds. Only an answered re-read counts.
+        """
+        coordinator = self.coordinator
+        return (
+            coordinator.last_update_success
+            and coordinator.data is not None
+            and self.entity_description.component in coordinator.data.updated
+        )
+
     async def _async_confirm_write(self, attribute: str, value: Any) -> None:
         """Re-read until the written value shows, or give up after the last try."""
         journal = self.runtime_data.journal
+        rereads = len(WRITE_CONFIRM_DELAYS)
+        answered = 0
         for attempt, delay in enumerate(WRITE_CONFIRM_DELAYS, start=1):
             await asyncio.sleep(delay)
             await self.coordinator.async_refresh()
+            if not self._answered():
+                continue
+            answered += 1
             if self._reads(attribute, value):
                 journal.event(
                     "write_confirmed", attribute=attribute, value=value, rereads=attempt
                 )
                 return
+        reads = getattr(self._subsystem, attribute, None) if answered else None
         journal.event(
             "write_unconfirmed",
             attribute=attribute,
             value=value,
-            reads=getattr(self._subsystem, attribute, None),
-            rereads=len(WRITE_CONFIRM_DELAYS),
+            reads=reads,
+            rereads=rereads,
+            answered=answered,
         )
-        LOGGER.warning(
-            "%s: wrote %s = %s, but the device still reports %s after %d re-reads",
-            self.coordinator.name,
-            attribute,
-            value,
-            getattr(self._subsystem, attribute, None),
-            len(WRITE_CONFIRM_DELAYS),
-        )
+        if not answered:
+            LOGGER.warning(
+                "%s: wrote %s = %s, but the device answered none of the %d re-reads",
+                self.coordinator.name,
+                attribute,
+                value,
+                rereads,
+            )
+        elif answered < rereads:
+            LOGGER.warning(
+                "%s: wrote %s = %s, but the device still reports %s in %d of %d"
+                " re-reads it answered",
+                self.coordinator.name,
+                attribute,
+                value,
+                reads,
+                answered,
+                rereads,
+            )
+        else:
+            LOGGER.warning(
+                "%s: wrote %s = %s, but the device still reports %s after %d re-reads",
+                self.coordinator.name,
+                attribute,
+                value,
+                reads,
+                rereads,
+            )
 
     @property
     @override
