@@ -27,7 +27,7 @@ from .const import (
     UNAVAILABLE_AFTER_MISSED_POLLS,
 )
 from .journal import outcome_of
-from .lg_heatpump_modbus import SETTING_COMPONENTS, UpdateReport
+from .lg_heatpump_modbus import READING_COMPONENTS, SETTING_COMPONENTS, UpdateReport
 from .lg_heatpump_modbus.logic import (
     EVENT_CANCELLED,
     EVENT_FINISHED,
@@ -226,7 +226,7 @@ class LgHeatPumpCoordinator(DataUpdateCoordinator[UpdateReport]):
         automation that acted on "before" always hears back.
         """
         device = self.device
-        fresh = not {"sensors", "states"} & set(report.failed)
+        fresh = not set(READING_COMPONENTS) & set(report.failed)
         events = tracker.update(
             utcnow(),
             device.sensors.compressor_speed if fresh else None,

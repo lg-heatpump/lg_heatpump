@@ -316,7 +316,7 @@
       "init": {
         "data": {
           "oil_return_pulse": "Erkennung Ölrückführungspuls (ORP)",
-          "oil_return_pulse_lead_seconds": "Wie früh der Trigger „Vor einem ORP“ auslöst (Sekunden)"
+          "oil_return_pulse_lead_seconds": "Vorwarnzeit vor einem ORP in Sekunden"
         },
         "data_description": {
           "oil_return_pulse": "Erkennt den Ölrückführungspuls des Verdichters (ORP, auch Spülpuls) und bietet die Geräte-Trigger „Vor einem ORP“ und „Nach einem ORP“ an. Der Auslöser (60,5 Minuten ununterbrochen bei höchstens 25 Hz) ist an einem Gerät gemessen, deshalb standardmäßig aus.",

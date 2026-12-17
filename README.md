@@ -203,6 +203,10 @@ says when. "After" also fires when an announced pulse did not come (the compress
 stopped, defrosted or did not ramp); its event data then carries `completed: false`, so
 whatever an automation did on "before" can always be undone.
 
+The tracker keeps its state in memory only: after a reload of the integration or a
+restart of Home Assistant it starts counting again, so the first pulse after that
+may come without a warning.
+
 The 60.5 minute trigger is measured on one unit, which is why the option is off by
 default. Replaying 48 recorded hours (31 pulses) at the 10-second measurement interval
 found all 31.

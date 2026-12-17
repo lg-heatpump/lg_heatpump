@@ -142,7 +142,7 @@ class LgHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(
-        config_entry: ConfigEntry,  # noqa: ARG004
+        _config_entry: ConfigEntry,
     ) -> LgHeatPumpOptionsFlow:
         """Return the options flow for a configured heat pump."""
         return LgHeatPumpOptionsFlow()
