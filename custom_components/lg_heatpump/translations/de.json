@@ -217,6 +217,21 @@
       "water_flow_rate_raw": {
         "name": "Durchflussrate (Rohwert)"
       },
+      "total_energy_usage": {
+        "name": "Stromverbrauch gesamt"
+      },
+      "heating_energy_usage": {
+        "name": "Stromverbrauch Heizen"
+      },
+      "cooling_energy_usage": {
+        "name": "Stromverbrauch Kühlen"
+      },
+      "dhw_energy_usage": {
+        "name": "Stromverbrauch Warmwasser"
+      },
+      "total_heat_production": {
+        "name": "Erzeugte Wärmemenge gesamt"
+      },
       "water_pressure": {
         "name": "Wasserdruck"
       },

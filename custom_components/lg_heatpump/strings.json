@@ -217,6 +217,21 @@
       "water_flow_rate_raw": {
         "name": "Water flow rate (raw)"
       },
+      "total_energy_usage": {
+        "name": "Electrical energy total"
+      },
+      "heating_energy_usage": {
+        "name": "Electrical energy heating"
+      },
+      "cooling_energy_usage": {
+        "name": "Electrical energy cooling"
+      },
+      "dhw_energy_usage": {
+        "name": "Electrical energy hot water"
+      },
+      "total_heat_production": {
+        "name": "Heat produced total"
+      },
       "water_pressure": {
         "name": "Water pressure"
       },
