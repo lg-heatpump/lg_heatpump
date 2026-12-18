@@ -12,6 +12,8 @@ LOGGER: Final = logging.getLogger(__package__)
 CONF_UNIT_ID: Final = "unit_id"
 CONF_MODEL: Final = "model"
 CONF_DEBUG: Final = "debug"
+CONF_ORP: Final = "oil_return_pulse"
+CONF_ORP_LEAD: Final = "oil_return_pulse_lead_seconds"
 
 DEFAULT_PORT: Final = 502
 DEFAULT_UNIT_ID: Final = 1
@@ -57,3 +59,13 @@ UNAVAILABLE_AFTER_MISSED_POLLS: Final = 3
 # sensor reads -64.9 C there), 15 and 17 lie between known temperatures. The
 # diagnostics read them once, on request, to find out what they hold.
 UNMAPPED_INPUT_REGISTERS: Final = (14, 15, 17)
+
+# The oil return pulse (ORP): the tracker is off unless asked for, because the
+# 60.5 minute trigger is measured on one unit. The warning goes out this long
+# before the pulse; the ramp itself (about 50 s) is too short to act on.
+DEFAULT_ORP_LEAD: Final = 180
+MIN_ORP_LEAD: Final = 30
+MAX_ORP_LEAD: Final = 600
+
+# One bus event carries both device triggers, told apart by its ``type``.
+EVENT_ORP: Final = f"{DOMAIN}_event"
