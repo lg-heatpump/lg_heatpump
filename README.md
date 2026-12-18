@@ -159,6 +159,31 @@ The integration asks the shared Modbus connection to wait up to 20 seconds for e
 This is a minimum: it never shortens a longer timeout that another integration on
 the same gateway has asked for.
 
+### Optional limits
+
+Some units serve a maximum compressor modulation (holding 23), a power limit
+(holding 24) and a switch that makes the unit obey it (coil 6); others serve none
+of them. A unit does not refuse an address it lacks, it does not answer, so every
+read of one costs a full request timeout.
+
+The integration therefore asks once per register, one per settings poll and only
+after that poll answered in full, and remembers the answer. A unit serving none
+of them costs three timeouts once, spread over three polls. A register found
+served is then read with the settings. The diagnostic sensor **Optional
+registers** shows each verdict and where it came from, and the diagnostics
+download carries the values. Nothing is written to these registers: writing
+them is left until it has been confirmed on a unit that serves them.
+
+The answers are kept for the same unit only: if the unit reports a different
+identity (input 9997/9998), they are asked again.
+
+A "not served" is asked again after a week, because a busy gateway can swallow a
+request and a silence is then taken for missing hardware. The probe runs in the
+background, so the timeout of a silent register does not hold up the settings
+poll. A register once found served is kept. After a change of the unit that
+leaves its identity the same, such as a new main board, wait for the week to pass
+or remove and add the integration again.
+
 ## Troubleshooting
 
 **The heat pump shows CH03 and switches off.** On one unit (an HM093HFX outdoor unit
