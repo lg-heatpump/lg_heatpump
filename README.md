@@ -38,7 +38,7 @@ requires at least Home Assistant 2026.10. Coming from the YAML package? See
 | `water_heater` | The domestic hot water tank |
 | `sensor` | Temperatures, pressures, flow rate (0 while the water pump is off), compressor speed, error code, energy state, and on the energy models the lifetime energy counters (see [Choosing the model](#choosing-the-model)); plus three diagnostic sensors (disabled by default): the time of the last measurement and settings poll, and the flow rate as the unit reports it |
 | `binary_sensor` | Compressor, pumps, defrost, backup heater, disinfection, fault flags; plus two debug sensors (disabled by default) that turn on when a measurement or settings poll failed, fully or in part |
-| `button` | Refresh data now: polls the measurements and the settings immediately, outside the regular schedule |
+| `button` | Refresh data now: polls the measurements and the settings immediately, outside the regular schedule; plus Recheck optional registers (diagnostic, disabled by default): asks the optional limits again |
 | `switch` | Power, silent mode, disinfection |
 | `number` | Weather-compensation setpoint shift per circuit |
 | `select` | Operation mode (auto / heating), control method (water outlet / water inlet) |

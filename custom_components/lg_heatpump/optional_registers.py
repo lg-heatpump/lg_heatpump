@@ -26,11 +26,10 @@ The rules:
   positives: a stored "not served" would then rest on hardware that cannot be
   confirmed to be the same, and re-asking costs one timeout once.
 * A newly found register reloads the entry, so its entities appear.
-* **A recheck can be requested** (button, or the options of a release that has
-  them): it stores the request, so it survives a restart, and reloads the entry.
-  Meant for a unit whose main board was replaced: the identity may stay the
-  same while the served registers change, so a stored "not served" would
-  otherwise never be asked again.
+* **A recheck can be requested** (button): it stores the request, so it
+  survives a restart, and reloads the entry. Meant for a unit whose main board
+  was replaced: the identity may stay the same while the served registers
+  change, so a stored "not served" would otherwise never be asked again.
 """
 
 from __future__ import annotations

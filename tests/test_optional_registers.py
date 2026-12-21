@@ -647,6 +647,24 @@ async def test_a_requested_recheck_survives_a_restart(
 
 
 @pytest.mark.usefixtures("patched_connection")
+async def test_a_recheck_of_an_unloaded_entry_is_only_stored(
+    hass: HomeAssistant,
+    mock_unit: MockModbusUnit,
+    mock_config_entry: MockConfigEntry,
+    hass_storage: dict,
+) -> None:
+    """Without runtime data there is no probe to stop, the request is still kept."""
+    await _setup_with_stored(hass, mock_unit, mock_config_entry, hass_storage)
+    await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
+
+    await async_request_recheck(hass, mock_config_entry)
+
+    assert _stored(hass_storage, mock_config_entry) == RECHECK_RECORD
+
+
+@pytest.mark.usefixtures("patched_connection")
 async def test_a_probe_running_into_a_recheck_does_not_store_its_answer(
     hass: HomeAssistant,
     mock_unit: MockModbusUnit,
