@@ -38,7 +38,7 @@ requires at least Home Assistant 2026.10. Coming from the YAML package? See
 | `water_heater` | The domestic hot water tank |
 | `sensor` | Temperatures, pressures, flow rate (0 while the water pump is off), compressor speed, error code, energy state, and on the energy models the lifetime energy counters (see [Choosing the model](#choosing-the-model)); plus three diagnostic sensors (disabled by default): the time of the last measurement and settings poll, and the flow rate as the unit reports it |
 | `binary_sensor` | Compressor, pumps, defrost, backup heater, disinfection, fault flags; plus two debug sensors (disabled by default) that turn on when a measurement or settings poll failed, fully or in part |
-| `button` | Refresh data now: polls the measurements and the settings immediately, outside the regular schedule |
+| `button` | Refresh data now: polls the measurements and the settings immediately, outside the regular schedule; plus Recheck optional registers (diagnostic, disabled by default): asks the optional limits again |
 | `switch` | Power, silent mode, disinfection |
 | `number` | Weather-compensation setpoint shift per circuit |
 | `select` | Operation mode (auto / heating), control method (water outlet / water inlet) |
@@ -180,9 +180,13 @@ identity (input 9997/9998), they are asked again.
 A "not served" is asked again after a week, because a busy gateway can swallow a
 request and a silence is then taken for missing hardware. The probe runs in the
 background, so the timeout of a silent register does not hold up the settings
-poll. A register once found served is kept. After a change of the unit that
-leaves its identity the same, such as a new main board, wait for the week to pass
-or remove and add the integration again.
+poll. A register once found served is kept.
+
+A replaced main board may serve registers the old one did not, while reporting
+the same identity. For that case the diagnostic button **Recheck optional
+registers** (disabled by default) forgets the answers and reloads the entry; the
+three registers are then asked again as after a first setup. The request is
+stored first, so a restart in between does not lose it.
 
 ### Options
 
