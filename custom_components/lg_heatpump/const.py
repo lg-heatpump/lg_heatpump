@@ -23,6 +23,10 @@ CONNECTION_TCP: Final = "tcp"
 CONNECTION_RTU_OVER_TCP: Final = "rtuovertcp"
 CONNECTION_TYPES: Final = (CONNECTION_TCP, CONNECTION_RTU_OVER_TCP)
 
+# The line speed of the heat pump. The bridge sets the real one; here it only
+# gives the silent gap between two RTU frames.
+RTU_BAUD_RATE: Final = 9600
+
 DEFAULT_PORT: Final = 502
 DEFAULT_UNIT_ID: Final = 1
 

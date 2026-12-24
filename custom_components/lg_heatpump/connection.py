@@ -14,7 +14,12 @@ from modbus_connection import ModbusSerialParams, ModbusTcpParams
 
 from homeassistant.const import CONF_HOST, CONF_PORT
 
-from .const import CONF_CONNECTION_TYPE, CONNECTION_RTU_OVER_TCP, CONNECTION_TCP
+from .const import (
+    CONF_CONNECTION_TYPE,
+    CONNECTION_RTU_OVER_TCP,
+    CONNECTION_TCP,
+    RTU_BAUD_RATE,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -34,5 +39,9 @@ def create_modbus_params(
     port: int = data[CONF_PORT]
     if data.get(CONF_CONNECTION_TYPE, CONNECTION_TCP) == CONNECTION_RTU_OVER_TCP:
         address = f"[{host}]" if ":" in host else host
-        return ModbusSerialParams(device=f"socket://{address}:{port}", framer="rtu")
+        return ModbusSerialParams(
+            device=f"socket://{address}:{port}",
+            baudrate=RTU_BAUD_RATE,
+            framer="rtu",
+        )
     return ModbusTcpParams(host=host, port=port)

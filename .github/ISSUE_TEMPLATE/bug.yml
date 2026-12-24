@@ -39,8 +39,8 @@ body:
     id: gateway
     attributes:
       label: Modbus gateway
-      description: How the heat pump is reached over Modbus TCP.
-      placeholder: e.g. Waveshare RS485-to-ETH, or an ESPHome Modbus bridge
+      description: How the heat pump is reached, and whether over Modbus TCP or RTU over TCP.
+      placeholder: e.g. Waveshare RS485-to-ETH, or ESPHome UART TCP
     validations:
       required: true
   - type: input
