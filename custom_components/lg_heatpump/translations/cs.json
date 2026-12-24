@@ -1,0 +1,349 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Zařízení je již nastaveno",
+      "reconfigure_successful": "Přenastavení bylo úspěšné"
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se připojit: {error}"
+    },
+    "step": {
+      "reconfigure": {
+        "data": {
+          "debug": "Režim ladění",
+          "host": "Hostitel",
+          "model": "Model",
+          "port": "Port",
+          "unit_id": "ID jednotky Modbus"
+        },
+        "data_description": {
+          "debug": "Zobrazí nezpracované hodnoty senzorů včetně nevěrohodných zástupných hodnot, které jsou běžně skryté.",
+          "host": "Název hostitele nebo IP adresa brány Modbus TCP, přes kterou je tepelné čerpadlo připojené.",
+          "model": "Instalace, jejíž součástí je toto tepelné čerpadlo. Díky správné volbě se Home Assistant nebude ptát na registry, které váš systém nemá.",
+          "port": "Port Modbus TCP pro připojení.",
+          "unit_id": "ID jednotky Modbus tepelného čerpadla, označované také jako adresa zařízení (slave) nebo stanice."
+        },
+        "description": "Připojení k tepelnému čerpadlu přes Modbus TCP."
+      },
+      "user": {
+        "data": {
+          "debug": "Režim ladění",
+          "host": "Hostitel",
+          "model": "Model",
+          "port": "Port",
+          "unit_id": "ID jednotky Modbus"
+        },
+        "data_description": {
+          "debug": "Zobrazí nezpracované hodnoty senzorů včetně nevěrohodných zástupných hodnot, které jsou běžně skryté.",
+          "host": "Název hostitele nebo IP adresa brány Modbus TCP, přes kterou je tepelné čerpadlo připojené.",
+          "model": "Instalace, jejíž součástí je toto tepelné čerpadlo. Díky správné volbě se Home Assistant nebude ptát na registry, které váš systém nemá.",
+          "port": "Port Modbus TCP pro připojení.",
+          "unit_id": "ID jednotky Modbus tepelného čerpadla, označované také jako adresa zařízení (slave) nebo stanice."
+        },
+        "description": "Připojení k tepelnému čerpadlu přes Modbus TCP."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "backup_heater_step_1": {
+        "name": "Záložní ohřívač – stupeň 1"
+      },
+      "backup_heater_step_2": {
+        "name": "Záložní ohřívač – stupeň 2"
+      },
+      "compressor": {
+        "name": "Kompresor"
+      },
+      "cooling": {
+        "name": "Chlazení"
+      },
+      "defrosting": {
+        "name": "Odmrazování"
+      },
+      "dhw_boost_heater": {
+        "name": "Ohřívač zásobníku teplé vody"
+      },
+      "dhw_disinfection": {
+        "name": "Dezinfekce teplé vody"
+      },
+      "dhw_heating": {
+        "name": "Ohřev teplé vody"
+      },
+      "emergency_operation_dhw": {
+        "name": "Nouzový provoz dostupný pro teplou vodu"
+      },
+      "emergency_operation_space": {
+        "name": "Nouzový provoz dostupný pro vytápění"
+      },
+      "error": {
+        "name": "Porucha"
+      },
+      "external_water_pump": {
+        "name": "Externí oběhové čerpadlo"
+      },
+      "mixing_pump": {
+        "name": "Čerpadlo směšovaného okruhu"
+      },
+      "readings_update_problem": {
+        "name": "Problém s načtením měření"
+      },
+      "settings_update_problem": {
+        "name": "Problém s načtením nastavení"
+      },
+      "silent_mode": {
+        "name": "Tichý režim aktivní"
+      },
+      "solar_pump": {
+        "name": "Solární čerpadlo"
+      },
+      "water_flow": {
+        "name": "Proudění vody"
+      },
+      "water_pump": {
+        "name": "Oběhové čerpadlo"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Aktualizovat data"
+      },
+      "recheck_optional_registers": {
+        "name": "Znovu ověřit volitelné registry"
+      }
+    },
+    "climate": {
+      "circuit": {
+        "name": "Okruh {circuit}"
+      }
+    },
+    "number": {
+      "shift_in_auto_mode": {
+        "name": "Okruh {circuit} – posun cílové teploty"
+      },
+      "compressor_modulation_limit": {
+        "name": "Maximální modulace kompresoru"
+      },
+      "power_limit": {
+        "name": "Limit příkonu"
+      }
+    },
+    "select": {
+      "operation_mode": {
+        "name": "Provozní režim",
+        "state": {
+          "auto": "Automaticky",
+          "cool": "Chlazení",
+          "heat": "Vytápění"
+        }
+      },
+      "control_method": {
+        "name": "Způsob regulace",
+        "state": {
+          "room_air": "Teplota vzduchu v místnosti",
+          "water_inlet": "Teplota vstupní vody",
+          "water_outlet": "Teplota výstupní vody"
+        }
+      }
+    },
+    "sensor": {
+      "backup_heater_outlet_temperature": {
+        "name": "Teplota na výstupu záložního ohřívače"
+      },
+      "compressor_speed": {
+        "name": "Otáčky kompresoru"
+      },
+      "dhw_tank_temperature": {
+        "name": "Teplota zásobníku teplé vody"
+      },
+      "discharge_temperature": {
+        "name": "Teplota na výtlaku kompresoru"
+      },
+      "energy_state": {
+        "name": "Stav Smart Grid",
+        "state": {
+          "energy_saving": "Úsporný režim",
+          "forced_off": "Vynucené vypnutí",
+          "normal": "Normální provoz",
+          "not_used": "Nepoužívá se",
+          "on_command": "Příkaz k zapnutí",
+          "on_command_step_2": "Příkaz k zapnutí – stupeň 2",
+          "on_recommendation": "Doporučené zapnutí",
+          "on_recommendation_step_1": "Doporučené zapnutí – stupeň 1",
+          "super_energy_saving": "Velmi úsporný režim"
+        }
+      },
+      "error_code": {
+        "name": "Kód chyby"
+      },
+      "evaporator_inlet_temperature": {
+        "name": "Teplota na vstupu do výparníku"
+      },
+      "evaporator_outlet_temperature": {
+        "name": "Teplota na výstupu z výparníku"
+      },
+      "readings_last_poll": {
+        "name": "Poslední načtení měření"
+      },
+      "refrigerant_high_pressure": {
+        "name": "Vysoký tlak chladiva"
+      },
+      "liquid_pipe_temperature": {
+        "name": "Teplota kapalinového potrubí"
+      },
+      "refrigerant_low_pressure": {
+        "name": "Nízký tlak chladiva"
+      },
+      "odu_operation_cycle": {
+        "name": "Provozní režim venkovní jednotky",
+        "state": {
+          "cooling": "Chlazení",
+          "heating": "Ohřev",
+          "standby": "Pohotovostní režim"
+        }
+      },
+      "outdoor_temperature": {
+        "name": "Venkovní teplota"
+      },
+      "room_air_temperature_circuit_1": {
+        "name": "Okruh 1 – teplota vzduchu v místnosti"
+      },
+      "room_air_temperature_circuit_2": {
+        "name": "Okruh 2 – teplota vzduchu v místnosti"
+      },
+      "settings_last_poll": {
+        "name": "Poslední načtení nastavení"
+      },
+      "solar_collector_temperature": {
+        "name": "Teplota solárního kolektoru"
+      },
+      "suction_temperature": {
+        "name": "Teplota na sání kompresoru"
+      },
+      "water_flow_rate": {
+        "name": "Průtok vody"
+      },
+      "water_flow_rate_raw": {
+        "name": "Průtok vody (nezpracovaný)"
+      },
+      "total_energy_usage": {
+        "name": "Spotřeba elektřiny celkem"
+      },
+      "heating_energy_usage": {
+        "name": "Spotřeba elektřiny na vytápění"
+      },
+      "cooling_energy_usage": {
+        "name": "Spotřeba elektřiny na chlazení"
+      },
+      "dhw_energy_usage": {
+        "name": "Spotřeba elektřiny na ohřev teplé vody"
+      },
+      "total_heat_production": {
+        "name": "Vyrobené teplo celkem"
+      },
+      "water_pressure": {
+        "name": "Tlak vody"
+      },
+      "water_inlet_temperature": {
+        "name": "Teplota vstupní vody"
+      },
+      "water_outlet_temperature": {
+        "name": "Teplota výstupní vody"
+      },
+      "water_outlet_temperature_circuit_1": {
+        "name": "Okruh 1 – teplota přívodu"
+      },
+      "water_outlet_temperature_circuit_2": {
+        "name": "Okruh 2 – teplota přívodu"
+      },
+      "water_temperature_difference": {
+        "name": "Teplotní rozdíl vody"
+      },
+      "water_temperature_drop_circuit_2": {
+        "name": "Okruh 2 – snížení teploty směšováním"
+      },
+      "optional_registers": {
+        "name": "Volitelné registry",
+        "state_attributes": {
+          "compressor_modulation_limit": {
+            "name": "Maximální modulace kompresoru"
+          },
+          "power_limit": {
+            "name": "Limit příkonu"
+          },
+          "power_limit_enable": {
+            "name": "Omezení příkonu"
+          },
+          "source": {
+            "name": "Zdroj"
+          },
+          "pending": {
+            "name": "Čeká na ověření"
+          },
+          "addresses": {
+            "name": "Adresy"
+          }
+        }
+      }
+    },
+    "switch": {
+      "dhw_disinfection": {
+        "name": "Dezinfekce teplé vody"
+      },
+      "emergency_stop": {
+        "name": "Nouzové zastavení"
+      },
+      "heating_circuit": {
+        "name": "Topný okruh"
+      },
+      "silent_mode": {
+        "name": "Tichý režim"
+      },
+      "trigger_emergency_operation": {
+        "name": "Spustit nouzový provoz"
+      },
+      "power_limit_enable": {
+        "name": "Omezení příkonu"
+      }
+    },
+    "water_heater": {
+      "dhw": {
+        "name": "Teplá voda"
+      }
+    }
+  },
+  "exceptions": {
+    "modbus_error": {
+      "message": "Chyba při komunikaci s tepelným čerpadlem: {error}"
+    },
+    "room_air_setpoint_not_supported": {
+      "message": "Nastavení teploty v místnosti zatím není podporováno, protože nebylo ověřeno na skutečném tepelném čerpadle."
+    },
+    "no_component_answered": {
+      "message": "Tepelné čerpadlo neodpovědělo na čtení žádného registru."
+    },
+    "invalid_value": {
+      "message": "Hodnotu nelze nastavit: {error}"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "oil_return_pulse": "Detekce pulzu vracení oleje (ORP)",
+          "oil_return_pulse_lead_seconds": "Předstih upozornění před ORP (sekundy)"
+        },
+        "data_description": {
+          "oil_return_pulse": "Rozpozná pulz vracení oleje do kompresoru (ORP, nazývaný také proplachovací pulz) a nabídne spouštěče zařízení „Před pulzem vracení oleje (ORP)“ a „Po pulzu vracení oleje (ORP)“. Podmínka spuštění (60,5 minuty nepřetržitého chodu při nejvýše 25 Hz) byla změřena na jediné jednotce, proto je detekce ve výchozím stavu vypnutá.",
+          "oil_return_pulse_lead_seconds": "Kompresor zvyšuje otáčky přibližně 50 sekund, což je na reakci příliš málo. Výchozích 180 s ponechává čas zapsat do zařízení nové hodnoty ještě před pulzem."
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "orp_imminent": "Před pulzem vracení oleje (ORP)",
+      "orp_finished": "Po pulzu vracení oleje (ORP)"
+    }
+  }
+}
