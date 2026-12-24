@@ -9,11 +9,19 @@ from typing import Final
 DOMAIN: Final = "lg_heatpump"
 LOGGER: Final = logging.getLogger(__package__)
 
+CONF_CONNECTION_TYPE: Final = "connection_type"
 CONF_UNIT_ID: Final = "unit_id"
 CONF_MODEL: Final = "model"
 CONF_DEBUG: Final = "debug"
 CONF_ORP: Final = "oil_return_pulse"
 CONF_ORP_LEAD: Final = "oil_return_pulse_lead_seconds"
+
+# Modbus TCP talks to a gateway that converts to RTU itself. RTU over TCP sends
+# the RTU frames unchanged to a transparent serial bridge, such as an ESPHome
+# uart_tcp server or a serial device server in transparent mode.
+CONNECTION_TCP: Final = "tcp"
+CONNECTION_RTU_OVER_TCP: Final = "rtuovertcp"
+CONNECTION_TYPES: Final = (CONNECTION_TCP, CONNECTION_RTU_OVER_TCP)
 
 DEFAULT_PORT: Final = 502
 DEFAULT_UNIT_ID: Final = 1

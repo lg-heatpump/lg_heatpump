@@ -30,11 +30,14 @@ from homeassistant.helpers.selector import (
 
 from .connection import create_modbus_params
 from .const import (
+    CONF_CONNECTION_TYPE,
     CONF_DEBUG,
     CONF_MODEL,
     CONF_ORP,
     CONF_ORP_LEAD,
     CONF_UNIT_ID,
+    CONNECTION_TCP,
+    CONNECTION_TYPES,
     DEFAULT_ORP_LEAD,
     DEFAULT_PORT,
     DEFAULT_UNIT_ID,
@@ -49,6 +52,13 @@ if TYPE_CHECKING:
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_CONNECTION_TYPE, default=CONNECTION_TCP): SelectSelector(
+            SelectSelectorConfig(
+                options=list(CONNECTION_TYPES),
+                mode=SelectSelectorMode.LIST,
+                translation_key=CONF_CONNECTION_TYPE,
+            )
+        ),
         vol.Required(CONF_HOST): TextSelector(),
         vol.Required(CONF_PORT, default=DEFAULT_PORT): vol.All(
             NumberSelector(

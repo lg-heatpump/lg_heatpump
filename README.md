@@ -88,15 +88,16 @@ Go to **Settings → Devices & services → Add integration** and search for
 
 | Field | Meaning |
 | :---- | :------ |
-| Host | Hostname or IP of the Modbus TCP gateway |
-| Port | Modbus TCP port, usually 502 |
+| Connection type | Modbus TCP, or RTU over TCP for a transparent serial bridge such as the ESPHome [UART TCP](https://esphome.io/components/uart_tcp/) component |
+| Host | Hostname or IP of the gateway |
+| Port | TCP port of the gateway, usually 502 for Modbus TCP |
 | Modbus unit ID | The heat pump's station address, usually 1 |
 | Model | The installation this heat pump is part of |
 
 The integration reads the heat pump once before creating the entry, so a wrong
 host, port or unit ID is reported immediately rather than after setup.
 
-All four fields can be changed later with **Reconfigure** on the integration's
+All fields can be changed later with **Reconfigure** on the integration's
 entry.
 
 ### Choosing the model

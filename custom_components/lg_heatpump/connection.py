@@ -10,15 +10,29 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from modbus_connection import ModbusTcpParams
+from modbus_connection import ModbusSerialParams, ModbusTcpParams
 
 from homeassistant.const import CONF_HOST, CONF_PORT
+
+from .const import CONF_CONNECTION_TYPE, CONNECTION_RTU_OVER_TCP, CONNECTION_TCP
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from typing import Any
 
 
-def create_modbus_params(data: Mapping[str, Any]) -> ModbusTcpParams:
-    """Return the Modbus TCP link settings stored in a config entry or flow."""
-    return ModbusTcpParams(host=data[CONF_HOST], port=data[CONF_PORT])
+def create_modbus_params(
+    data: Mapping[str, Any],
+) -> ModbusTcpParams | ModbusSerialParams:
+    """Return the Modbus link settings stored in a config entry or flow.
+
+    RTU over TCP is a serial link on a socket transport, which modbus-connection
+    reaches through a ``socket://`` serial device. Entries created before the
+    connection type existed have none stored and keep using Modbus TCP.
+    """
+    host: str = data[CONF_HOST]
+    port: int = data[CONF_PORT]
+    if data.get(CONF_CONNECTION_TYPE, CONNECTION_TCP) == CONNECTION_RTU_OVER_TCP:
+        address = f"[{host}]" if ":" in host else host
+        return ModbusSerialParams(device=f"socket://{address}:{port}", framer="rtu")
+    return ModbusTcpParams(host=host, port=port)

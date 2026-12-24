@@ -5,16 +5,20 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
-from modbus_connection import ModbusTimeoutError
+from modbus_connection import ModbusSerialParams, ModbusTcpParams, ModbusTimeoutError
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.lg_heatpump.connection import create_modbus_params
 from custom_components.lg_heatpump.const import (
+    CONF_CONNECTION_TYPE,
     CONF_DEBUG,
     CONF_MODEL,
     CONF_ORP,
     CONF_ORP_LEAD,
     CONF_UNIT_ID,
+    CONNECTION_RTU_OVER_TCP,
+    CONNECTION_TCP,
     DOMAIN,
 )
 from homeassistant.config_entries import SOURCE_USER
@@ -53,8 +57,41 @@ async def test_user_flow(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "LG Therma V"
-    assert result["data"] == {**MOCK_USER_INPUT, CONF_DEBUG: False}
+    assert result["data"] == {
+        **MOCK_USER_INPUT,
+        CONF_CONNECTION_TYPE: CONNECTION_TCP,
+        CONF_DEBUG: False,
+    }
     assert len(mock_setup_entry.mock_calls) == 1
+
+
+async def test_user_flow_rtu_over_tcp(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+    mock_setup_entry: AsyncMock,
+) -> None:
+    """A transparent serial bridge is asked for with RTU framing on a socket."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    with patch(FLOW_CONNECTION, return_value=mock_connection):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {**MOCK_USER_INPUT, CONF_CONNECTION_TYPE: CONNECTION_RTU_OVER_TCP},
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert create_modbus_params(result["data"]) == ModbusSerialParams(
+        device=f"socket://{MOCK_HOST}:{MOCK_PORT}", framer="rtu"
+    )
+
+
+def test_entry_without_connection_type_uses_modbus_tcp() -> None:
+    """Entries from before the connection type existed keep using Modbus TCP."""
+    assert create_modbus_params(MOCK_USER_INPUT) == ModbusTcpParams(
+        host=MOCK_HOST, port=MOCK_PORT
+    )
 
 
 async def test_user_flow_cannot_connect(
