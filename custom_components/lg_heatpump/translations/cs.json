@@ -308,7 +308,17 @@
     },
     "water_heater": {
       "dhw": {
-        "name": "Teplá voda"
+        "name": "Teplá voda",
+        "state": {
+          "on": "Zapnuto"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "on": "Zapnuto"
+            }
+          }
+        }
       }
     }
   },
