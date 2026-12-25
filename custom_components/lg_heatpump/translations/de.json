@@ -141,6 +141,7 @@
         "name": "Regelungsart",
         "state": {
           "room_air": "Raumlufttemperatur",
+          "room_air_both_circuits": "Raumlufttemperatur",
           "water_inlet": "Wassereinlasstemperatur",
           "water_outlet": "Wasserauslasstemperatur"
         }

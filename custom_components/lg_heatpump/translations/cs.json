@@ -141,6 +141,7 @@
         "name": "Způsob regulace",
         "state": {
           "room_air": "Teplota vzduchu v místnosti",
+          "room_air_both_circuits": "Teplota vzduchu v místnosti",
           "water_inlet": "Teplota vstupní vody",
           "water_outlet": "Teplota výstupní vody"
         }
