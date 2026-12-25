@@ -10,12 +10,14 @@ import voluptuous as vol
 from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.config_entries import (
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -30,11 +32,15 @@ from homeassistant.helpers.selector import (
 
 from .connection import create_modbus_params
 from .const import (
+    CONF_CONNECTION_TYPE,
     CONF_DEBUG,
     CONF_MODEL,
     CONF_ORP,
     CONF_ORP_LEAD,
     CONF_UNIT_ID,
+    CONNECTION_RTU_OVER_TCP,
+    CONNECTION_TCP,
+    CONNECTION_TYPES,
     DEFAULT_ORP_LEAD,
     DEFAULT_PORT,
     DEFAULT_UNIT_ID,
@@ -49,6 +55,13 @@ if TYPE_CHECKING:
 
 STEP_USER_DATA_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_CONNECTION_TYPE, default=CONNECTION_TCP): SelectSelector(
+            SelectSelectorConfig(
+                options=list(CONNECTION_TYPES),
+                mode=SelectSelectorMode.LIST,
+                translation_key=CONF_CONNECTION_TYPE,
+            )
+        ),
         vol.Required(CONF_HOST): TextSelector(),
         vol.Required(CONF_PORT, default=DEFAULT_PORT): vol.All(
             NumberSelector(
@@ -74,6 +87,17 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         vol.Required(CONF_DEBUG, default=False): BooleanSelector(),
     }
 )
+
+
+def _normalize_host(data: dict[str, Any]) -> dict[str, Any]:
+    """Return the input with the host in lower case for RTU over TCP.
+
+    Home Assistant shares one connection per link. It ignores the case of a
+    Modbus TCP host, but compares a serial device such as ``socket://`` as is.
+    """
+    if data[CONF_CONNECTION_TYPE] != CONNECTION_RTU_OVER_TCP:
+        return data
+    return {**data, CONF_HOST: data[CONF_HOST].lower()}
 
 
 async def _async_probe(hass: HomeAssistant, data: dict[str, Any]) -> LgHeatPump:
@@ -155,6 +179,7 @@ class LgHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input is not None:
+            user_input = _normalize_host(user_input)
             self._async_abort_entries_match(
                 {
                     CONF_HOST: user_input[CONF_HOST],
@@ -164,10 +189,7 @@ class LgHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             try:
                 device = await _async_probe(self.hass, user_input)
-            except ModbusError as error:
-                errors["base"] = "cannot_connect"
-                placeholders["error"] = str(error)
-            except OSError as error:  # pragma: no cover - transport-specific
+            except (HomeAssistantError, ModbusError, OSError) as error:
                 errors["base"] = "cannot_connect"
                 placeholders["error"] = str(error)
             else:
@@ -191,11 +213,21 @@ class LgHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {}
         if user_input is not None:
+            user_input = _normalize_host(user_input)
+            # A serial bridge may serve a single client, and the running entry is
+            # that client: let go of its connection before trying the new settings.
+            entry_id = reconfigure_entry.entry_id
+            unloaded = (
+                reconfigure_entry.state is ConfigEntryState.LOADED
+                and await self.hass.config_entries.async_unload(entry_id)
+            )
             try:
                 await _async_probe(self.hass, user_input)
-            except (ModbusError, OSError) as error:
+            except (HomeAssistantError, ModbusError, OSError) as error:
                 errors["base"] = "cannot_connect"
                 placeholders["error"] = str(error)
+                if unloaded:
+                    await self.hass.config_entries.async_setup(entry_id)
             else:
                 return self.async_update_reload_and_abort(
                     reconfigure_entry, data_updates=user_input

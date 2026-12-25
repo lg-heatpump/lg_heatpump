@@ -2,24 +2,29 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
-from modbus_connection import ModbusTimeoutError
+from modbus_connection import ModbusSerialParams, ModbusTcpParams, ModbusTimeoutError
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.lg_heatpump.connection import create_modbus_params
 from custom_components.lg_heatpump.const import (
+    CONF_CONNECTION_TYPE,
     CONF_DEBUG,
     CONF_MODEL,
     CONF_ORP,
     CONF_ORP_LEAD,
     CONF_UNIT_ID,
+    CONNECTION_RTU_OVER_TCP,
+    CONNECTION_TCP,
     DOMAIN,
 )
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.exceptions import HomeAssistantError
 
 from . import MOCK_HOST, MOCK_PORT, MOCK_UNIT_ID, MOCK_USER_INPUT
 
@@ -31,6 +36,9 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
 FLOW_CONNECTION = "homeassistant.components.modbus.connection.ModbusConnection"
+FLOW_TEMPORARY_UNIT = (
+    "custom_components.lg_heatpump.config_flow.async_get_temporary_unit"
+)
 
 
 async def test_user_flow(
@@ -53,8 +61,82 @@ async def test_user_flow(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "LG Therma V"
-    assert result["data"] == {**MOCK_USER_INPUT, CONF_DEBUG: False}
+    assert result["data"] == {
+        **MOCK_USER_INPUT,
+        CONF_CONNECTION_TYPE: CONNECTION_TCP,
+        CONF_DEBUG: False,
+    }
     assert len(mock_setup_entry.mock_calls) == 1
+
+
+async def test_user_flow_rtu_over_tcp(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+) -> None:
+    """A serial bridge is probed and set up with RTU framing on one socket."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    with patch(FLOW_CONNECTION, return_value=mock_connection) as create_connection:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                **MOCK_USER_INPUT,
+                CONF_HOST: "Bridge.local",
+                CONF_CONNECTION_TYPE: CONNECTION_RTU_OVER_TCP,
+            },
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HOST] == "bridge.local"
+    assert result["result"].state is ConfigEntryState.LOADED
+    assert create_connection.call_count == 2
+    for call in create_connection.call_args_list:
+        assert call.args[0] == ModbusSerialParams(
+            device=f"socket://bridge.local:{MOCK_PORT}", baudrate=9600, framer="rtu"
+        )
+
+
+@pytest.mark.parametrize(
+    ("data", "params"),
+    [
+        (MOCK_USER_INPUT, ModbusTcpParams(host=MOCK_HOST, port=MOCK_PORT)),
+        (
+            {
+                **MOCK_USER_INPUT,
+                CONF_HOST: "fd00::50",
+                CONF_CONNECTION_TYPE: CONNECTION_RTU_OVER_TCP,
+            },
+            ModbusSerialParams(device=f"socket://[fd00::50]:{MOCK_PORT}"),
+        ),
+    ],
+    ids=["entry without a connection type", "rtu over ipv6"],
+)
+def test_modbus_params(
+    data: dict[str, Any], params: ModbusTcpParams | ModbusSerialParams
+) -> None:
+    """The stored settings select the link."""
+    assert create_modbus_params(data) == params
+
+
+async def test_user_flow_conflicting_link_settings(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+) -> None:
+    """Home Assistant refusing to share the link is shown in the form."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    with patch(FLOW_TEMPORARY_UNIT, side_effect=HomeAssistantError("in use")):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {**MOCK_USER_INPUT, CONF_CONNECTION_TYPE: CONNECTION_RTU_OVER_TCP},
+        )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+    assert result["description_placeholders"]["error"] == "in use"
 
 
 async def test_user_flow_cannot_connect(
@@ -133,6 +215,32 @@ async def test_reconfigure_flow(
     assert init_integration.data[CONF_MODEL] == "therma_v_single_circuit"
 
 
+async def test_reconfigure_flow_releases_the_connection_first(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+    init_integration: MockConfigEntry,
+) -> None:
+    """A bridge that serves one client is free when the new settings are tried."""
+    states: list[ConfigEntryState] = []
+
+    def create_connection(_params: ModbusSerialParams) -> MockModbusConnection:
+        states.append(init_integration.state)
+        return mock_connection
+
+    result = await init_integration.start_reconfigure_flow(hass)
+    with patch(FLOW_CONNECTION, side_effect=create_connection):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {**MOCK_USER_INPUT, CONF_CONNECTION_TYPE: CONNECTION_RTU_OVER_TCP},
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["reason"] == "reconfigure_successful"
+    assert states[0] is ConfigEntryState.NOT_LOADED
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert init_integration.data[CONF_CONNECTION_TYPE] == CONNECTION_RTU_OVER_TCP
+
+
 async def test_reconfigure_flow_cannot_connect(
     hass: HomeAssistant,
     mock_connection: MockModbusConnection,
@@ -157,6 +265,7 @@ async def test_reconfigure_flow_cannot_connect(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
     assert init_integration.data[CONF_HOST] == MOCK_HOST
+    assert init_integration.state is ConfigEntryState.SETUP_RETRY
 
 
 async def test_options_flow_stores_the_orp_choice(

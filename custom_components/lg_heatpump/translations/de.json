@@ -10,6 +10,7 @@
     "step": {
       "reconfigure": {
         "data": {
+          "connection_type": "Verbindungsart",
           "debug": "Debug-Modus",
           "host": "Host",
           "model": "Modell",
@@ -17,16 +18,18 @@
           "unit_id": "Modbus-Geräteadresse"
         },
         "data_description": {
+          "connection_type": "Wie das Gateway die Nachrichten weitergibt. Für eine transparente serielle Brücke, etwa die ESPHome-Komponente UART TCP, RTU über TCP wählen.",
           "debug": "Rohwerte der Sensoren anzeigen, auch unplausible Platzhalterwerte, die sonst ausgeblendet werden.",
-          "host": "Hostname oder IP-Adresse des Modbus-TCP-Gateways, über das die Wärmepumpe angebunden ist.",
+          "host": "Hostname oder IP-Adresse des Gateways, über das die Wärmepumpe angebunden ist.",
           "model": "Die Anlage, zu der diese Wärmepumpe gehört. Die richtige Auswahl verhindert, dass Home Assistant Register abfragt, die es in dieser Anlage nicht gibt.",
-          "port": "Der Modbus-TCP-Port, auf dem verbunden wird.",
+          "port": "Der TCP-Port, auf dem verbunden wird.",
           "unit_id": "Die Modbus-Geräteadresse der Wärmepumpe, auch Slave- oder Stationsadresse genannt."
         },
-        "description": "Verbindung zur Wärmepumpe über Modbus TCP herstellen."
+        "description": "Verbindung zur Wärmepumpe über das Netzwerk herstellen."
       },
       "user": {
         "data": {
+          "connection_type": "Verbindungsart",
           "debug": "Debug-Modus",
           "host": "Host",
           "model": "Modell",
@@ -34,13 +37,14 @@
           "unit_id": "Modbus-Geräteadresse"
         },
         "data_description": {
+          "connection_type": "Wie das Gateway die Nachrichten weitergibt. Für eine transparente serielle Brücke, etwa die ESPHome-Komponente UART TCP, RTU über TCP wählen.",
           "debug": "Rohwerte der Sensoren anzeigen, auch unplausible Platzhalterwerte, die sonst ausgeblendet werden.",
-          "host": "Hostname oder IP-Adresse des Modbus-TCP-Gateways, über das die Wärmepumpe angebunden ist.",
+          "host": "Hostname oder IP-Adresse des Gateways, über das die Wärmepumpe angebunden ist.",
           "model": "Die Anlage, zu der diese Wärmepumpe gehört. Die richtige Auswahl verhindert, dass Home Assistant Register abfragt, die es in dieser Anlage nicht gibt.",
-          "port": "Der Modbus-TCP-Port, auf dem verbunden wird.",
+          "port": "Der TCP-Port, auf dem verbunden wird.",
           "unit_id": "Die Modbus-Geräteadresse der Wärmepumpe, auch Slave- oder Stationsadresse genannt."
         },
-        "description": "Verbindung zur Wärmepumpe über Modbus TCP herstellen."
+        "description": "Verbindung zur Wärmepumpe über das Netzwerk herstellen."
       }
     }
   },
@@ -354,6 +358,14 @@
     "trigger_type": {
       "orp_imminent": "Vor einem Ölrückführungspuls (ORP)",
       "orp_finished": "Nach einem Ölrückführungspuls (ORP)"
+    }
+  },
+  "selector": {
+    "connection_type": {
+      "options": {
+        "rtuovertcp": "RTU über TCP",
+        "tcp": "Modbus TCP"
+      }
     }
   }
 }

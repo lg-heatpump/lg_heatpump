@@ -10,6 +10,7 @@
     "step": {
       "reconfigure": {
         "data": {
+          "connection_type": "Connection type",
           "debug": "Debug mode",
           "host": "Host",
           "model": "Model",
@@ -17,16 +18,18 @@
           "unit_id": "Modbus unit ID"
         },
         "data_description": {
+          "connection_type": "How the gateway passes the messages on. Choose RTU over TCP for a transparent serial bridge, such as the ESPHome UART TCP component.",
           "debug": "Show raw sensor values, including implausible sentinel values that are normally hidden.",
-          "host": "The hostname or IP address of the Modbus TCP gateway the heat pump is connected through.",
+          "host": "The hostname or IP address of the gateway the heat pump is connected through.",
           "model": "The installation this heat pump is part of. Choosing the right one keeps Home Assistant from asking for registers your system does not have.",
-          "port": "The Modbus TCP port to connect on.",
+          "port": "The TCP port to connect on.",
           "unit_id": "The heat pump's Modbus unit ID, also called its slave or station address."
         },
-        "description": "Connect to the heat pump over Modbus TCP."
+        "description": "Connect to the heat pump over the network."
       },
       "user": {
         "data": {
+          "connection_type": "Connection type",
           "debug": "Debug mode",
           "host": "Host",
           "model": "Model",
@@ -34,13 +37,14 @@
           "unit_id": "Modbus unit ID"
         },
         "data_description": {
+          "connection_type": "How the gateway passes the messages on. Choose RTU over TCP for a transparent serial bridge, such as the ESPHome UART TCP component.",
           "debug": "Show raw sensor values, including implausible sentinel values that are normally hidden.",
-          "host": "The hostname or IP address of the Modbus TCP gateway the heat pump is connected through.",
+          "host": "The hostname or IP address of the gateway the heat pump is connected through.",
           "model": "The installation this heat pump is part of. Choosing the right one keeps Home Assistant from asking for registers your system does not have.",
-          "port": "The Modbus TCP port to connect on.",
+          "port": "The TCP port to connect on.",
           "unit_id": "The heat pump's Modbus unit ID, also called its slave or station address."
         },
-        "description": "Connect to the heat pump over Modbus TCP."
+        "description": "Connect to the heat pump over the network."
       }
     }
   },
@@ -354,6 +358,14 @@
     "trigger_type": {
       "orp_imminent": "Before an oil return pulse (ORP)",
       "orp_finished": "After an oil return pulse (ORP)"
+    }
+  },
+  "selector": {
+    "connection_type": {
+      "options": {
+        "rtuovertcp": "RTU over TCP",
+        "tcp": "Modbus TCP"
+      }
     }
   }
 }
