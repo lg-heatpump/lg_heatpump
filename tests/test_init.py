@@ -1,5 +1,6 @@
 """Tests for the LG Heat Pump config-entry setup."""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 from modbus_connection import (
@@ -12,6 +13,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.lg_heatpump.const import (
     CONF_MODEL,
+    CONF_ORP,
+    CONF_ORP_LEAD,
     CONF_UNIT_ID,
     DOMAIN,
     REQUEST_TIMEOUT,
@@ -301,6 +304,25 @@ async def test_diagnostics_include_the_raw_register_map(
     assert diagnostics["raw"]["input"][12] == 0x10000 - 42
     assert diagnostics["raw"]["holding"][8] == 500
     assert diagnostics["values"]["sensors"]["outdoor_temperature"] == -4.2
+
+
+async def test_options_from_before_the_interval_keep_the_default(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    patched_connection: None,
+) -> None:
+    """An entry with only ORP options polls every 10 s, and the download has them."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={CONF_ORP: True, CONF_ORP_LEAD: 180}
+    )
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    readings = mock_config_entry.runtime_data.readings
+    assert readings.update_interval == timedelta(seconds=10)
+    diagnostics = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+    assert diagnostics["options"] == {CONF_ORP: True, CONF_ORP_LEAD: 180}
 
 
 async def test_diagnostics_read_the_input_registers_no_datapoint_covers(

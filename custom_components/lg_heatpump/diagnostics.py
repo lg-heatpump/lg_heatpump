@@ -85,6 +85,7 @@ async def async_get_config_entry_diagnostics(
     diagnostics = async_redact_data(
         {
             "config": dict(entry.data),
+            "options": dict(entry.options),
             "model": device.model.key,
             "excluded_datapoints": sorted(device.excluded_datapoints),
             "readings": {
