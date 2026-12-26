@@ -54,6 +54,7 @@ block reads.
   bridge — reachable from Home Assistant.
 * The heat pump's Modbus unit ID, also called its slave or station address.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (formerly HACS, recommended)
@@ -74,6 +75,7 @@ On older installations (before Home Assistant 2026.11) that use HACS instead of 
 1. Download the latest release.
 2. Copy `custom_components/lg_heatpump` into your Home Assistant `config/custom_components` directory.
 3. Restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
 
 ### Migrating from the legacy YAML package
 
@@ -301,6 +303,7 @@ template:
 ```
 
 
+<!-- ha-marketplace:exclude-start -->
 ## Development
 
 The repository ships a dev container. Open it in VS Code and everything is
@@ -325,6 +328,7 @@ The register map itself lives in the device library, not here. A wrong address,
 a wrong scaling or a missing datapoint is fixed in [`lg-heatpump-modbus`][library]
 and pulled in with `scripts/vendor`.
 
+<!-- ha-marketplace:exclude-end -->
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE).
