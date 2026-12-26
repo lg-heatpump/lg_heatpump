@@ -245,6 +245,12 @@ gateway are not a fault of the integration: the entities keep their last values
 series or much more often, check the gateway's serial settings and that nothing
 else reads from it.
 
+**"Cooling" is on although the unit heats.** The meaning of this input (discrete input 8)
+is not known. On every unit we have data from it reads on practically all the time, also in
+pure heating mode. The sensor is therefore disabled by default. On installations that
+already have it nothing changes, and you can disable it in its entity settings. If your unit cools,
+readings of it during cooling would help (see #66).
+
 **A value is obviously wrong.** Download **Diagnostics** from the integration's
 device page and open an issue. The dump contains the raw, undecoded register map,
 which is what makes a scaling or address bug fixable.
