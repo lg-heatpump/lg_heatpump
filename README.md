@@ -157,7 +157,8 @@ at the first poll leaves the setup retrying.
 
 The integration asks the shared Modbus connection to wait up to 20 seconds for each reply.
 This is a minimum: it never shortens a longer timeout that another integration on
-the same gateway has asked for.
+the same gateway has asked for. It also keeps a pause of 50 ms between a request to the heat pump
+and the one before or after it, because some gateways lose requests that follow each other too closely.
 
 ### Optional limits
 
@@ -253,7 +254,7 @@ which is what makes a scaling or address bug fixable.
 
 **Occasional timeouts on a Waveshare RS232/485 TO ETH adapter.** In the RS485 settings, keep `UART Packet Time` at `100` ms and `UART Packet Length` at `128` chars instead of automatic framing (`0` / `0`). On an LG Therma V at 9600 8N1, automatic framing roughly tripled the rate of single request timeouts (about 7.5 instead of 2.4 per hour, see #74). Connecting the cable shield to the gateway's GND made no measurable difference.
  
-**Read timeouts when several blocks are read in a row, on a Waveshare RS232/485/422 TO POE ETH (B).** This adapter has no `ModbusTCP Poll` setting. Set **Multi-Host Settings → RS232/485/422 Conflict Time Gap** to `100` ms, which makes the adapter wait between two transactions on the RS485 line. Reported for firmware V1.523 with an LG Therma V at 9600 8N1 and the protocol `Modbus TCP to RTU`: 24 of 40 reads succeeded before, 40 of 40 after (see #80). A single timeout can still occur. According to Waveshare support, the setting has no effect in the `Simple Modbus TCP to RTU` mode.
+**Read timeouts when several blocks are read in a row, on a Waveshare RS232/485/422 TO POE ETH (B).** This adapter has no `ModbusTCP Poll` setting. Set **Multi-Host Settings → RS232/485/422 Conflict Time Gap** to `100` ms, which makes the adapter wait between two transactions on the RS485 line. Reported for firmware V1.523 with an LG Therma V at 9600 8N1 and the protocol `Modbus TCP to RTU`: 24 of 40 reads succeeded before, 40 of 40 after (see #80). A single timeout can still occur. The integration itself now pauses 50 ms between requests, which was enough in the same test, so try it without changing the adapter first. According to Waveshare support, the setting has no effect in the `Simple Modbus TCP to RTU` mode.
 
 **Something went wrong a while ago.** The same download carries a **journal**
 that is always on: the last 2000 Modbus requests (function, address, duration,
