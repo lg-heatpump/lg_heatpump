@@ -197,6 +197,43 @@ async def test_a_model_without_a_second_circuit_creates_fewer_entities(
     assert f"{entry.entry_id}_dhw" in unique_ids  # hot water is still fitted
 
 
+async def test_a_one_circuit_model_has_no_circuit_2_temperature_drop(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+    patched_connection: None,
+) -> None:
+    """The sensor is not created, and the one v0.0.8 registered is removed."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="LG Therma V (single circuit)",
+        data={**MOCK_USER_INPUT, CONF_MODEL: "therma_v_single_circuit"},
+    )
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    unique_id = f"{entry.entry_id}_water_temperature_drop_circuit_2"
+    registry.async_get_or_create("sensor", DOMAIN, unique_id, config_entry=entry)
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert registry.async_get_entity_id("sensor", DOMAIN, unique_id) is None
+    # The derived sensors that need no second circuit stay.
+    for key in ("water_outlet_temperature_circuit_1", "water_temperature_difference"):
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"{entry.entry_id}_{key}")
+
+
+async def test_a_two_circuit_model_keeps_the_circuit_2_temperature_drop(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """The clean-up leaves a sensor the model serves alone."""
+    assert er.async_get(hass).async_get_entity_id(
+        "sensor",
+        DOMAIN,
+        f"{init_integration.entry_id}_water_temperature_drop_circuit_2",
+    )
+
+
 async def test_a_failed_subsystem_makes_only_its_entities_unavailable(
     hass: HomeAssistant,
     mock_connection: MockModbusConnection,
