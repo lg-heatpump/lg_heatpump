@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from modbus_connection import IllegalDataAddressError
@@ -19,6 +20,9 @@ from homeassistant.components.device_automation import DeviceAutomationType
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
+
+if TYPE_CHECKING:
+    import pytest
 
 COMPRESSOR_FREQUENCY = 24  # input register, in Hz; rpm = Hz x 60
 LOW_LOAD_HZ = 25  # 1500 rpm, the top of the low-load band
@@ -83,6 +87,7 @@ async def test_triggers_are_offered_only_when_the_option_is_on(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     patched_connection: None,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The tracker is off by default, so there is nothing to trigger on."""
     await _setup(hass, mock_config_entry, enabled=False)
@@ -101,6 +106,8 @@ async def test_triggers_are_offered_only_when_the_option_is_on(
         "orp_finished",
         "orp_imminent",
     ]
+    # Home Assistant logs this when an integration uses something it will remove.
+    assert "Detected that custom integration 'lg_heatpump'" not in caplog.text
 
 
 async def test_a_pulse_fires_a_warning_and_an_all_clear(
