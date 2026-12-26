@@ -31,6 +31,15 @@ SWITCH_DESCRIPTIONS: tuple[LgHeatPumpSwitchDescription, ...] = (
         attribute="heating_circuit",
         device_class=SwitchDeviceClass.SWITCH,
     ),
+    # The same coil as the operation mode of the hot water entity, as a plain switch
+    # for dashboards and automations.
+    LgHeatPumpSwitchDescription(
+        key="dhw",
+        translation_key="dhw",
+        component="switches",
+        attribute="dhw",
+        device_class=SwitchDeviceClass.SWITCH,
+    ),
     LgHeatPumpSwitchDescription(
         key="silent_mode",
         translation_key="silent_mode",
