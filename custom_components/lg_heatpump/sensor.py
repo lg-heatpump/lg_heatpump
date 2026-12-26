@@ -6,6 +6,7 @@ from enum import IntEnum
 from typing import Any, override
 
 from homeassistant.components.sensor import (
+    DOMAIN as SENSOR_DOMAIN,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
@@ -20,11 +21,18 @@ from homeassistant.const import (
     UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .const import DOMAIN
 from .coordinator import LgHeatPumpConfigEntry, LgHeatPumpCoordinator
-from .entity import LgHeatPumpEntity, LgHeatPumpEntityDescription, build_entities
+from .entity import (
+    LgHeatPumpEntity,
+    LgHeatPumpEntityDescription,
+    build_entities,
+    served,
+)
 from .lg_heatpump_modbus import LIMIT_DATAPOINTS, EnergyState, OduOperationCycle
 from .optional_registers import LIMIT_ADDRESSES, OptionalRegisters, pending
 
@@ -215,6 +223,24 @@ DERIVED_DESCRIPTIONS: tuple[LgHeatPumpSensorDescription, ...] = (
 )
 
 
+def _remove_unserved_derived_sensors(
+    hass: HomeAssistant, entry: LgHeatPumpConfigEntry
+) -> None:
+    """Drop derived sensors the model does not serve from the entity registry.
+
+    Up to v0.0.8 they were created for every model, so a one-circuit entry has a
+    circuit 2 sensor registered that never had a value.
+    """
+    registry = er.async_get(hass)
+    for description in DERIVED_DESCRIPTIONS:
+        if served(entry.runtime_data, description.attribute, description.component):
+            continue
+        if entity_id := registry.async_get_entity_id(
+            SENSOR_DOMAIN, DOMAIN, f"{entry.entry_id}_{description.key}"
+        ):
+            registry.async_remove(entity_id)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: LgHeatPumpConfigEntry,
@@ -222,12 +248,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up the LG heat pump sensor platform."""
     runtime_data = entry.runtime_data
+    _remove_unserved_derived_sensors(hass, entry)
     entities: list[SensorEntity] = [
         *build_entities(runtime_data, LgHeatPumpSensor, SENSOR_DESCRIPTIONS),
-        *(
-            LgHeatPumpSensor(runtime_data, description)
-            for description in DERIVED_DESCRIPTIONS
-        ),
+        *build_entities(runtime_data, LgHeatPumpSensor, DERIVED_DESCRIPTIONS),
     ]
     entities += [
         LgHeatPumpLastPollSensor(
