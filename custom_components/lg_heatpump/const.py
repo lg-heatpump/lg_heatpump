@@ -46,6 +46,13 @@ WRITE_CONFIRM_DELAYS: Final = (3.0, 6.0)
 # never shortens anyone else's.
 REQUEST_TIMEOUT: Final = 20.0
 
+# Pause the shared Modbus link keeps before and after each request to the heat
+# pump, in seconds. Some gateways lose a request that follows the previous reply
+# too closely: on a Waveshare RS232/485/422 TO POE ETH (B), 24 of 40 reads
+# succeeded without a pause and 40 of 40 with 50 ms (#80). Four block reads per
+# measurement poll make this about 0.2 s of every 10 s.
+MESSAGE_SPACING: Final = 0.05
+
 # Single Modbus requests are lost now and then on a serial gateway (a few an hour
 # on one reported installation, all of them answered on the next poll). A sub-system
 # that misses a poll keeps its last values and its entities stay available until it

@@ -14,6 +14,7 @@ from custom_components.lg_heatpump.const import (
     CONF_MODEL,
     CONF_UNIT_ID,
     DOMAIN,
+    MESSAGE_SPACING,
     REQUEST_TIMEOUT,
     UNAVAILABLE_AFTER_MISSED_POLLS,
 )
@@ -52,6 +53,14 @@ async def test_setup_asks_the_link_for_a_timeout_floor(
 ) -> None:
     """The unit asks for the request timeout floor the shared link needs."""
     assert mock_connection.for_unit(MOCK_UNIT_ID).required_timeout == REQUEST_TIMEOUT
+
+
+async def test_setup_asks_the_link_for_a_pause_between_requests(
+    mock_connection: MockModbusConnection,
+    init_integration: MockConfigEntry,
+) -> None:
+    """The unit asks for the pause some gateways need between two requests."""
+    assert mock_connection.for_unit(MOCK_UNIT_ID).message_spacing == MESSAGE_SPACING
 
 
 async def test_the_timeout_floor_never_shortens_another_units_requirement(

@@ -40,6 +40,7 @@ from .const import (
     DEFAULT_UNIT_ID,
     DOMAIN,
     MAX_ORP_LEAD,
+    MESSAGE_SPACING,
     MIN_ORP_LEAD,
 )
 from .lg_heatpump_modbus import MODELS, LgHeatPump
@@ -87,6 +88,7 @@ async def _async_probe(hass: HomeAssistant, data: dict[str, Any]) -> LgHeatPump:
         create_modbus_params(data),
         data[CONF_UNIT_ID],
     ) as unit:
+        unit.set_message_spacing(MESSAGE_SPACING)
         device = LgHeatPump(
             unit,
             model=data[CONF_MODEL],
