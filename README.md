@@ -27,7 +27,7 @@ Compared to the YAML package, you get:
   instead of `pymodbus`), so it plays nicer with other Modbus communication in Home Assistant.
 
 Things to keep in mind: The integration is still young and may get breaking changes, and it
-requires at least Home Assistant 2026.10. Coming from the YAML package? See
+requires at least Home Assistant 2026.11. Coming from the YAML package? See
 [Migrating from the legacy YAML package](#migrating-from-the-legacy-yaml-package).
 
 ## What you get
@@ -48,7 +48,7 @@ block reads.
 
 ## Requirements
 
-* Home Assistant 2026.10.0 or newer.
+* Home Assistant 2026.11.0 or newer.
 * The heat pump's Modbus interface (PI485 / third-party control module) wired to
   a **Modbus TCP gateway** — a serial-to-Ethernet bridge, or an ESPHome Modbus
   bridge — reachable from Home Assistant.
