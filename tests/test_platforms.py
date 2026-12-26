@@ -523,6 +523,38 @@ async def test_select_operation_mode_reads_and_writes_the_mode_alone(
     assert hass.states.get(entity_id).state == "auto"
 
 
+async def test_the_hot_water_switch_and_the_water_heater_agree(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_connection: MockModbusConnection,
+) -> None:
+    """Both work on the same coil, so a write through one shows on the other."""
+    switch = "switch.lg_therma_v_hot_water"
+    water_heater = "water_heater.lg_therma_v_hot_water"
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    assert hass.states.get(switch).state == STATE_ON
+
+    await hass.services.async_call(
+        SWITCH_DOMAIN, SERVICE_TURN_OFF, {ATTR_ENTITY_ID: switch}, blocking=True
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert unit.coils[1] is False
+    assert hass.states.get(switch).state == STATE_OFF
+    assert hass.states.get(water_heater).state == STATE_OFF
+
+    await hass.services.async_call(
+        WATER_HEATER_DOMAIN,
+        SERVICE_TURN_ON,
+        {ATTR_ENTITY_ID: water_heater},
+        blocking=True,
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert unit.coils[1] is True
+    assert hass.states.get(switch).state == STATE_ON
+
+
 async def test_select_operation_mode_offers_no_cooling(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
