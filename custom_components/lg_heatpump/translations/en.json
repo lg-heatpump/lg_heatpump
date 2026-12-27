@@ -344,10 +344,12 @@
     "step": {
       "init": {
         "data": {
+          "measurement_interval": "Polling interval for measurements (seconds)",
           "oil_return_pulse": "Oil return pulse (ORP) detection",
           "oil_return_pulse_lead_seconds": "Warning before an ORP (seconds)"
         },
         "data_description": {
+          "measurement_interval": "How often the measurements are read, from 10 to 30 seconds. A longer interval sends fewer Modbus requests, but values update later, the warning before an ORP comes up to one interval later or not at all if its lead time is short, and pulses may be missed.",
           "oil_return_pulse": "Detects the compressor's oil return pulse (ORP, also called flush pulse) and offers the device triggers \"Before an ORP\" and \"After an ORP\". The trigger (60.5 minutes of uninterrupted running at or below 25 Hz) is measured on one unit, so it is off by default.",
           "oil_return_pulse_lead_seconds": "The compressor ramps up over about 50 seconds, which is too short to react to. The default of 180 s leaves time to write to the machine first."
         }

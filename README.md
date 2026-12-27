@@ -140,7 +140,7 @@ Two independent polls run against the heat pump:
 
 | Poll         | Interval   | Reads |
 |:-------------|:-----------| :---- |
-| Measurements | 10 seconds | Input registers and discrete inputs |
+| Measurements | 10 seconds, [adjustable](#options) | Input registers and discrete inputs |
 | Settings     | 60 seconds | Holding registers and coils |
 
 Setpoints do not change on their own, so re-reading them every 10 seconds only
@@ -153,7 +153,7 @@ makes only that sub-system's entities unavailable; the rest keep updating.
 A request is lost now and then, especially on a serial gateway. A sub-system that
 misses a poll keeps its last values and its entities stay available. They become
 unavailable once it has missed three polls in a row, so after three intervals
-(30 seconds for the measurements, 3 minutes for the settings), plus the time a
+(by default 30 seconds for the measurements; 3 minutes for the settings), plus the time a
 request waits for its timeout. A sub-system that has not answered once since the
 integration started is unavailable at once, and a heat pump that does not answer
 at the first poll leaves the setup retrying.
@@ -195,6 +195,11 @@ stored first, so a restart in between does not lose it.
 
 **Configure** on the integration offers:
 
+- **Polling interval for measurements** (10 to 30 s, default 10 s). A longer interval sends
+  fewer Modbus requests. The settings are still read every 60 seconds. On at least one unit
+  CH03 appears when the requests stop, after an unknown time (see
+  [Troubleshooting](#troubleshooting)). If CH03 appears after you raise the interval, lower
+  it again.
 - **Oil return pulse (ORP) detection** (off by default) and **warning before an ORP**
   (30 to 600 s, default 180 s). See below.
 
@@ -216,7 +221,8 @@ may come without a warning.
 
 The 60.5 minute trigger is measured on one unit, which is why the option is off by
 default. Replaying 48 recorded hours (31 pulses) at the 10-second measurement interval
-found all 31.
+found all 31. With a longer interval pulses may be missed, and the warning comes up to one
+interval later, or not at all if its lead time is short.
 
 ## Troubleshooting
 

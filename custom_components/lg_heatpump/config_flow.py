@@ -34,6 +34,7 @@ from .connection import create_modbus_params
 from .const import (
     CONF_CONNECTION_TYPE,
     CONF_DEBUG,
+    CONF_MEASUREMENT_INTERVAL,
     CONF_MODEL,
     CONF_ORP,
     CONF_ORP_LEAD,
@@ -41,11 +42,14 @@ from .const import (
     CONNECTION_RTU_OVER_TCP,
     CONNECTION_TCP,
     CONNECTION_TYPES,
+    DEFAULT_MEASUREMENT_INTERVAL,
     DEFAULT_ORP_LEAD,
     DEFAULT_PORT,
     DEFAULT_UNIT_ID,
     DOMAIN,
+    MAX_MEASUREMENT_INTERVAL,
     MAX_ORP_LEAD,
+    MIN_MEASUREMENT_INTERVAL,
     MIN_ORP_LEAD,
 )
 from .lg_heatpump_modbus import MODELS, LgHeatPump
@@ -121,13 +125,13 @@ async def _async_probe(hass: HomeAssistant, data: dict[str, Any]) -> LgHeatPump:
 
 
 class LgHeatPumpOptionsFlow(OptionsFlowWithReload):
-    """Let the user switch on the ORP triggers."""
+    """Let the user set the measurement interval and the ORP triggers."""
 
     async def async_step_init(
         self,
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
-        """Choose the ORP tracker and its warning lead."""
+        """Choose the measurement interval, the ORP tracker and its warning lead."""
         if user_input is not None:
             return self.async_create_entry(data=user_input)
 
@@ -136,6 +140,20 @@ class LgHeatPumpOptionsFlow(OptionsFlowWithReload):
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema(
                     {
+                        vol.Required(
+                            CONF_MEASUREMENT_INTERVAL,
+                            default=DEFAULT_MEASUREMENT_INTERVAL,
+                        ): vol.All(
+                            NumberSelector(
+                                NumberSelectorConfig(
+                                    mode=NumberSelectorMode.BOX,
+                                    min=MIN_MEASUREMENT_INTERVAL,
+                                    max=MAX_MEASUREMENT_INTERVAL,
+                                    unit_of_measurement="s",
+                                )
+                            ),
+                            vol.Coerce(int),
+                        ),
                         vol.Required(CONF_ORP, default=False): BooleanSelector(),
                         vol.Required(
                             CONF_ORP_LEAD,

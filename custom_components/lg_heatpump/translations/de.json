@@ -344,10 +344,12 @@
     "step": {
       "init": {
         "data": {
+          "measurement_interval": "Abfrageintervall der Messwerte in Sekunden",
           "oil_return_pulse": "Erkennung Ölrückführungspuls (ORP)",
           "oil_return_pulse_lead_seconds": "Vorwarnzeit vor einem ORP in Sekunden"
         },
         "data_description": {
+          "measurement_interval": "Wie oft die Messwerte gelesen werden, 10 bis 30 Sekunden. Ein längeres Intervall sendet weniger Modbus-Anfragen, aber die Werte werden später aktualisiert, die Vorwarnung vor einem ORP kommt bis zu ein Intervall später oder bei kurzer Vorwarnzeit gar nicht, und Pulse können verpasst werden.",
           "oil_return_pulse": "Erkennt den Ölrückführungspuls des Verdichters (ORP, auch Spülpuls) und bietet die Geräte-Trigger „Vor einem ORP“ und „Nach einem ORP“ an. Der Auslöser (60,5 Minuten ununterbrochen bei höchstens 25 Hz) ist an einem Gerät gemessen, deshalb standardmäßig aus.",
           "oil_return_pulse_lead_seconds": "Der Verdichter fährt in etwa 50 Sekunden hoch, zu kurz, um zu reagieren. Der Standard von 180 Sekunden lässt Zeit, vorher auf das Gerät zu schreiben."
         }

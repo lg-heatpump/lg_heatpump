@@ -340,10 +340,12 @@
     "step": {
       "init": {
         "data": {
+          "measurement_interval": "Interval čtení měření (sekundy)",
           "oil_return_pulse": "Detekce pulzu vracení oleje (ORP)",
           "oil_return_pulse_lead_seconds": "Předstih upozornění před ORP (sekundy)"
         },
         "data_description": {
+          "measurement_interval": "Jak často se čtou naměřené hodnoty, 10 až 30 sekund. Delší interval posílá méně požadavků Modbus, ale hodnoty se aktualizují později, upozornění před ORP přijde až o jeden interval později nebo při krátkém předstihu vůbec a některé pulzy se nemusí zachytit.",
           "oil_return_pulse": "Rozpozná pulz vracení oleje do kompresoru (ORP, nazývaný také proplachovací pulz) a nabídne spouštěče zařízení „Před pulzem vracení oleje (ORP)“ a „Po pulzu vracení oleje (ORP)“. Podmínka spuštění (60,5 minuty nepřetržitého chodu při nejvýše 25 Hz) byla změřena na jediné jednotce, proto je detekce ve výchozím stavu vypnutá.",
           "oil_return_pulse_lead_seconds": "Kompresor zvyšuje otáčky přibližně 50 sekund, což je na reakci příliš málo. Výchozích 180 s ponechává čas zapsat do zařízení nové hodnoty ještě před pulzem."
         }

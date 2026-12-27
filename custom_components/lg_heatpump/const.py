@@ -13,6 +13,7 @@ CONF_CONNECTION_TYPE: Final = "connection_type"
 CONF_UNIT_ID: Final = "unit_id"
 CONF_MODEL: Final = "model"
 CONF_DEBUG: Final = "debug"
+CONF_MEASUREMENT_INTERVAL: Final = "measurement_interval"
 CONF_ORP: Final = "oil_return_pulse"
 CONF_ORP_LEAD: Final = "oil_return_pulse_lead_seconds"
 
@@ -33,8 +34,13 @@ DEFAULT_UNIT_ID: Final = 1
 MANUFACTURER: Final = "LG"
 
 # A heat pump changes slowly, but the compressor and the pumps do not: poll the
-# measurements often and the setpoints rarely.
-SCAN_INTERVAL: Final = timedelta(seconds=10)
+# measurements often and the setpoints rarely. The measurement interval is an
+# option, so that owners can try fewer requests (issue #81); no benefit against
+# CH03 has been shown. The maximum is kept low, because on one unit CH03 appears
+# when the requests stop, after an unknown time (issue #80).
+DEFAULT_MEASUREMENT_INTERVAL: Final = 10
+MIN_MEASUREMENT_INTERVAL: Final = 10
+MAX_MEASUREMENT_INTERVAL: Final = 30
 SETTINGS_SCAN_INTERVAL: Final = timedelta(seconds=60)
 
 # After a write the entity re-reads until the device reports the written value,
