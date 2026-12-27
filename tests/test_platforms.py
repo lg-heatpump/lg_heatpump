@@ -214,6 +214,16 @@ async def test_binary_sensor_states(
     assert state.state == expected
 
 
+async def test_the_cooling_state_is_off_by_default(
+    entity_registry: er.EntityRegistry,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Nobody knows what the input means, so it is registered but disabled."""
+    entry = entity_registry.async_get("binary_sensor.lg_therma_v_cooling")
+    assert entry is not None
+    assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+
+
 async def test_switch_states_and_writes(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,

@@ -53,7 +53,9 @@ BINARY_SENSOR_DESCRIPTIONS: tuple[LgHeatPumpBinarySensorDescription, ...] = (
     _state("solar_pump", BinarySensorDeviceClass.RUNNING, enabled=False),
     _state("water_flow", BinarySensorDeviceClass.RUNNING),
     _state("defrosting", BinarySensorDeviceClass.RUNNING),
-    _state("cooling", BinarySensorDeviceClass.COLD),
+    # Off by default: on four units it reads on whenever the unit answers, also in
+    # pure heating mode, so it does not tell whether the unit is cooling (#66).
+    _state("cooling", BinarySensorDeviceClass.COLD, enabled=False),
     _state("dhw_heating", BinarySensorDeviceClass.HEAT),
     _state("dhw_disinfection", BinarySensorDeviceClass.RUNNING, enabled=False),
     _state("dhw_boost_heater", BinarySensorDeviceClass.HEAT, enabled=False),
