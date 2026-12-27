@@ -43,13 +43,12 @@ async def async_get_triggers(
     registry_entry = dr.async_get(hass).async_get(device_id)
     if registry_entry is None:
         return []
-    enabled = any(
-        (entry := hass.config_entries.async_get_entry(entry_id)) is not None
-        and entry.domain == DOMAIN
-        and entry.options.get(CONF_ORP, False)
-        for entry_id in registry_entry.config_entries
-    )
-    if not enabled:
+    entry = hass.config_entries.async_get_entry(registry_entry.config_entry_id)
+    if (
+        entry is None
+        or entry.domain != DOMAIN
+        or not entry.options.get(CONF_ORP, False)
+    ):
         return []
     return [
         {
