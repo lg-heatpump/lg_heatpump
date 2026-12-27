@@ -11,7 +11,7 @@ from modbus_connection import (
 )
 from modbus_connection.mock import MockModbusUnit
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lg_heatpump.const import DOMAIN
 from custom_components.lg_heatpump.diagnostics import async_get_config_entry_diagnostics

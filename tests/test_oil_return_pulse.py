@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from modbus_connection import IllegalDataAddressError
 from modbus_connection.mock import MockModbusUnit
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_capture_events,
     async_get_device_automations,

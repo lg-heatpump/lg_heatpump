@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from modbus_connection import IllegalDataAddressError
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.lg_heatpump.const import CONF_MODEL, DOMAIN
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT

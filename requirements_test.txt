@@ -1,8 +1,9 @@
 # The integration talks Modbus through modbus-connection, whose in-memory mock
 # backend and pytest plugin let the whole suite run without hardware.
 modbus-connection[tmodbus]>=4.12.3,<5
-pytest-homeassistant-custom-component
+# The official test plugin; each release pins the Home Assistant it was made for. The
+# bluetooth extra adds the habluetooth version that release needs.
+pytest-homeassistant[bluetooth]>=2026.11.3
 # Home Assistant's modbus integration, which this integration depends on, imports
 # pymodbus at load time; Home Assistant installs it itself, a bare test env must too.
 pymodbus==3.13.1
-habluetooth==7.1.2 # Home Assistant pins this; a newer habluetooth drops recover_adapter, which the test plugin patches.
