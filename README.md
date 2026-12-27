@@ -41,7 +41,7 @@ requires at least Home Assistant 2026.10. Coming from the YAML package? See
 | `button` | Refresh data now: polls the measurements and the settings immediately, outside the regular schedule; plus Recheck optional registers (diagnostic, disabled by default): asks the optional limits again |
 | `switch` | Power, silent mode, disinfection |
 | `number` | Weather-compensation setpoint shift per circuit |
-| `select` | Operation mode (auto / heating), control method (water outlet / water inlet) |
+| `select` | Operation mode (auto / heating), control method (water outlet / water inlet / room air) |
 
 Everything is read locally. A full poll of the whole heat pump costs five Modbus
 block reads.

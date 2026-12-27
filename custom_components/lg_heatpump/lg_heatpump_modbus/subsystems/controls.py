@@ -69,7 +69,11 @@ class Controls(LgComponent):
         max_value=WATER_SETPOINT_MAX,
         description="Water target temperature for circuit 1",
     )
-    """Water target temperature of circuit 1."""
+    """Water target temperature of circuit 1.
+
+    With ``ControlMethod.ROOM_AIR_BOTH_CIRCUITS`` this register holds the room air target
+    temperature instead (tested on an HN0913T, R32 Split).
+    """
 
     # TODO verify with control_method = ROOM_AIR
     # this was always 0.0 for G-nn-r, has no effect on water-based control

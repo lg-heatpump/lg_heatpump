@@ -39,6 +39,7 @@ class ControlMethod(IntEnum):
     WATER_OUTLET = 0  # tested by G-nn-r
     WATER_INLET = 1   # tested by G-nn-r
     ROOM_AIR = 2      # TODO verify; not tested; G-nn-r cannot set this mode (also not on the remote control)
+    ROOM_AIR_BOTH_CIRCUITS = 0x0202  # tested on an HN0913T (R32 Split); "air" and "air + water" both read as this
 
 
 class EnergyState(IntEnum):
