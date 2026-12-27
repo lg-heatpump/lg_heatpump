@@ -291,6 +291,9 @@
       }
     },
     "switch": {
+      "dhw": {
+        "name": "Teplá voda"
+      },
       "dhw_disinfection": {
         "name": "Dezinfekce teplé vody"
       },
