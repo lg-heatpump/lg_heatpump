@@ -1,6 +1,6 @@
 """The LG Heat Pump custom integration.
 
-Reads and controls LG heat pumps (Therma V and siblings) over Modbus TCP,
+Reads and controls LG heat pumps (Therma V and siblings) over Modbus,
 backed by the vendored ``lg_heatpump_modbus`` device library.
 
 For more details, see https://github.com/lg-heatpump/lg_heatpump
