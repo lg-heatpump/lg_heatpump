@@ -5,4 +5,4 @@ pytest-homeassistant-custom-component
 # Home Assistant's modbus integration, which this integration depends on, imports
 # pymodbus at load time; Home Assistant installs it itself, a bare test env must too.
 pymodbus==3.13.1
-habluetooth==7.1.2 # Home Assistant pins this; a newer habluetooth drops recover_adapter, which the test plugin patches.
+habluetooth==10.0.1 # Home Assistant pins this; a newer habluetooth drops recover_adapter, which the test plugin patches.
