@@ -45,12 +45,6 @@ _TO_HVAC = {
 }
 _FROM_HVAC = {hvac: mode for mode, hvac in _TO_HVAC.items()}
 
-# The measurement each circuit's water temperature is read from.
-_WATER_TEMPERATURE = {
-    1: "water_outlet_temperature",
-    2: "water_outlet_temperature_circuit_2",
-}
-
 
 @dataclass(frozen=True, kw_only=True)
 class LgHeatPumpClimateDescription(
@@ -129,11 +123,17 @@ class LgHeatPumpClimate(LgHeatPumpSpanningEntity, ClimateEntity):
     @property
     @override
     def current_temperature(self) -> float | None:
-        """Return the temperature the heat pump is regulating on."""
+        """Return the temperature the heat pump is regulating on.
+
+        The water outlet sensor is shared with the hot water loop, so circuit 1 has no
+        water temperature while the heat pump is heating domestic hot water.
+        """
         sensors = self.device.sensors
         if self._on_room_air:
             return getattr(sensors, f"room_air_temperature_circuit_{self._circuit}")
-        return getattr(sensors, _WATER_TEMPERATURE[self._circuit])
+        if self._circuit == 1:
+            return self.device.water_outlet_temperature_circuit_1
+        return sensors.water_outlet_temperature_circuit_2
 
     @property
     @override

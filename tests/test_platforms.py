@@ -258,6 +258,43 @@ async def test_climate_state(
     assert state.attributes[ATTR_HVAC_ACTION] == HVACAction.HEATING
 
 
+async def test_climate_hides_the_hot_water_temperature(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Circuit 1 shows no water temperature while the hot water is being heated."""
+    unit = mock_connection.for_unit(MOCK_UNIT_ID)
+    readings = init_integration.runtime_data.readings
+    circuit_2 = hass.states.get("climate.lg_therma_v_circuit_2").attributes[
+        ATTR_CURRENT_TEMPERATURE
+    ]
+
+    unit.discrete[5] = True
+    unit.input[3] = 627
+    await readings.async_refresh()
+    await hass.async_block_till_done()
+
+    state = hass.states.get("climate.lg_therma_v_circuit_1")
+    assert state.attributes[ATTR_CURRENT_TEMPERATURE] is None
+    assert state.attributes[ATTR_TEMPERATURE] == 40.0
+    assert state.attributes[ATTR_HVAC_ACTION] == HVACAction.IDLE
+    assert (
+        hass.states.get("climate.lg_therma_v_circuit_2").attributes[
+            ATTR_CURRENT_TEMPERATURE
+        ]
+        == circuit_2
+    )
+
+    unit.discrete[5] = False
+    unit.input[3] = 330
+    await readings.async_refresh()
+    await hass.async_block_till_done()
+
+    state = hass.states.get("climate.lg_therma_v_circuit_1")
+    assert state.attributes[ATTR_CURRENT_TEMPERATURE] == 33.0
+
+
 async def test_climate_set_temperature(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
