@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -11,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.lg_heatpump.const import (
     CONF_DEBUG,
+    CONF_MEASUREMENT_INTERVAL,
     CONF_MODEL,
     CONF_ORP,
     CONF_ORP_LEAD,
@@ -167,7 +169,11 @@ async def test_options_flow_stores_the_orp_choice(
     result = await hass.config_entries.options.async_init(init_integration.entry_id)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "init"
-    assert set(result["data_schema"].schema) == {CONF_ORP, CONF_ORP_LEAD}
+    assert set(result["data_schema"].schema) == {
+        CONF_MEASUREMENT_INTERVAL,
+        CONF_ORP,
+        CONF_ORP_LEAD,
+    }
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {CONF_ORP: True}
@@ -175,7 +181,11 @@ async def test_options_flow_stores_the_orp_choice(
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert init_integration.options == {CONF_ORP: True, CONF_ORP_LEAD: 180}
+    assert init_integration.options == {
+        CONF_MEASUREMENT_INTERVAL: 10,
+        CONF_ORP: True,
+        CONF_ORP_LEAD: 180,
+    }
     assert init_integration.runtime_data.readings.oil_return_pulse is not None
 
 
@@ -189,4 +199,46 @@ async def test_options_flow_rejects_a_lead_out_of_range(
     with pytest.raises(InvalidData):
         await hass.config_entries.options.async_configure(
             result["flow_id"], {CONF_ORP: True, CONF_ORP_LEAD: 1}
+        )
+
+
+@pytest.mark.parametrize(("entered", "stored"), [(10, 10), (30, 30), (20.9, 20)])
+async def test_options_flow_changes_the_measurement_interval(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    entered: float,
+    stored: int,
+) -> None:
+    """The chosen interval applies to the measurements only, after a reload."""
+    assert init_integration.runtime_data.readings.update_interval == timedelta(
+        seconds=10
+    )
+
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_MEASUREMENT_INTERVAL: entered}
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    interval = init_integration.options[CONF_MEASUREMENT_INTERVAL]
+    assert interval == stored
+    assert isinstance(interval, int)
+    runtime_data = init_integration.runtime_data
+    assert runtime_data.readings.update_interval == timedelta(seconds=stored)
+    assert runtime_data.settings.update_interval == timedelta(seconds=60)
+
+
+@pytest.mark.parametrize("interval", [9, 31])
+async def test_options_flow_rejects_an_interval_out_of_range(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    interval: int,
+) -> None:
+    """An interval outside the range is refused by the form."""
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_MEASUREMENT_INTERVAL: interval}
         )
