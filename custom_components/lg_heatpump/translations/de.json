@@ -312,7 +312,17 @@
     },
     "water_heater": {
       "dhw": {
-        "name": "Warmwasser"
+        "name": "Warmwasser",
+        "state": {
+          "on": "Ein"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "on": "Ein"
+            }
+          }
+        }
       }
     }
   },

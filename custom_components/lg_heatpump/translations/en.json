@@ -312,7 +312,17 @@
     },
     "water_heater": {
       "dhw": {
-        "name": "Hot water"
+        "name": "Hot water",
+        "state": {
+          "on": "On"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "on": "On"
+            }
+          }
+        }
       }
     }
   },
