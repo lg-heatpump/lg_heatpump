@@ -94,7 +94,7 @@ async def test_user_flow_rtu_over_tcp(
     assert create_connection.call_count == 2
     for call in create_connection.call_args_list:
         assert call.args[0] == ModbusSerialParams(
-            device=f"socket://bridge.local:{MOCK_PORT}", baudrate=9600, framer="rtu"
+            device=f"socket://bridge.local:{MOCK_PORT}", baudrate=115200, framer="rtu"
         )
 
 
@@ -108,7 +108,9 @@ async def test_user_flow_rtu_over_tcp(
                 CONF_HOST: "fd00::50",
                 CONF_CONNECTION_TYPE: CONNECTION_RTU_OVER_TCP,
             },
-            ModbusSerialParams(device=f"socket://[fd00::50]:{MOCK_PORT}"),
+            ModbusSerialParams(
+                device=f"socket://[fd00::50]:{MOCK_PORT}", baudrate=115200
+            ),
         ),
     ],
     ids=["entry without a connection type", "rtu over ipv6"],
@@ -266,6 +268,24 @@ async def test_reconfigure_flow_cannot_connect(
     assert result["errors"] == {"base": "cannot_connect"}
     assert init_integration.data[CONF_HOST] == MOCK_HOST
     assert init_integration.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_reconfigure_flow_sets_up_again_after_an_unexpected_error(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+) -> None:
+    """The entry does not stay unloaded when the probe fails unexpectedly."""
+    result = await init_integration.start_reconfigure_flow(hass)
+    with (
+        patch(FLOW_TEMPORARY_UNIT, side_effect=RuntimeError("boom")),
+        pytest.raises(RuntimeError),
+    ):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], MOCK_USER_INPUT
+        )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert init_integration.state is ConfigEntryState.LOADED
 
 
 async def test_options_flow_stores_the_orp_choice(

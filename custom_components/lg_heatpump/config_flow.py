@@ -221,14 +221,18 @@ class LgHeatPumpConfigFlow(ConfigFlow, domain=DOMAIN):
                 reconfigure_entry.state is ConfigEntryState.LOADED
                 and await self.hass.config_entries.async_unload(entry_id)
             )
+            probed = False
             try:
                 await _async_probe(self.hass, user_input)
+                probed = True
             except (HomeAssistantError, ModbusError, OSError) as error:
                 errors["base"] = "cannot_connect"
                 placeholders["error"] = str(error)
-                if unloaded:
+            finally:
+                # Also after an unexpected exception or a cancelled request.
+                if unloaded and not probed:
                     await self.hass.config_entries.async_setup(entry_id)
-            else:
+            if probed:
                 return self.async_update_reload_and_abort(
                     reconfigure_entry, data_updates=user_input
                 )
