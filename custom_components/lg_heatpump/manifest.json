@@ -1,8 +1,10 @@
 {
   "domain": "lg_heatpump",
   "name": "LG Heat Pump",
+  "categories": ["climate.heat_pumps_air_conditioning"],
   "codeowners": ["@basti242", "@cjungde", "@G-nn-r"],
   "config_flow": true,
+  "connectivity": ["modbus"],
   "dependencies": ["modbus"],
   "documentation": "https://github.com/lg-heatpump/lg_heatpump",
   "integration_type": "device",
