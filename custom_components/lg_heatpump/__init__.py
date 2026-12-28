@@ -1,6 +1,6 @@
 """The LG Heat Pump custom integration.
 
-Reads and controls LG heat pumps (Therma V and siblings) over Modbus TCP,
+Reads and controls LG heat pumps (Therma V and siblings) over Modbus,
 backed by the vendored ``lg_heatpump_modbus`` device library.
 
 For more details, see https://github.com/lg-heatpump/lg_heatpump
@@ -8,6 +8,7 @@ For more details, see https://github.com/lg-heatpump/lg_heatpump
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.components.modbus import async_get_unit
@@ -16,14 +17,15 @@ from homeassistant.const import Platform
 from .connection import create_modbus_params
 from .const import (
     CONF_DEBUG,
+    CONF_MEASUREMENT_INTERVAL,
     CONF_MODEL,
     CONF_ORP,
     CONF_ORP_LEAD,
     CONF_UNIT_ID,
+    DEFAULT_MEASUREMENT_INTERVAL,
     DEFAULT_ORP_LEAD,
     MESSAGE_SPACING,
     REQUEST_TIMEOUT,
-    SCAN_INTERVAL,
     SETTINGS_SCAN_INTERVAL,
 )
 from .coordinator import LgHeatPumpCoordinator, LgHeatPumpRuntimeData
@@ -72,7 +74,15 @@ async def async_setup_entry(
     )
 
     readings = LgHeatPumpCoordinator(
-        hass, entry, device, device.async_update_readings, SCAN_INTERVAL
+        hass,
+        entry,
+        device,
+        device.async_update_readings,
+        timedelta(
+            seconds=entry.options.get(
+                CONF_MEASUREMENT_INTERVAL, DEFAULT_MEASUREMENT_INTERVAL
+            )
+        ),
     )
     if entry.options.get(CONF_ORP, False):
         readings.oil_return_pulse = OilReturnPulseTracker(

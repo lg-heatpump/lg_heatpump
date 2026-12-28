@@ -10,6 +10,7 @@
     "step": {
       "reconfigure": {
         "data": {
+          "connection_type": "Typ připojení",
           "debug": "Režim ladění",
           "host": "Hostitel",
           "model": "Model",
@@ -17,16 +18,18 @@
           "unit_id": "ID jednotky Modbus"
         },
         "data_description": {
+          "connection_type": "Jakým způsobem brána předává zprávy. Pro transparentní sériový most, například komponentu UART TCP v ESPHome, zvolte RTU přes TCP.",
           "debug": "Zobrazí nezpracované hodnoty senzorů včetně nevěrohodných zástupných hodnot, které jsou běžně skryté.",
-          "host": "Název hostitele nebo IP adresa brány Modbus TCP, přes kterou je tepelné čerpadlo připojené.",
+          "host": "Název hostitele nebo IP adresa brány, přes kterou je tepelné čerpadlo připojené.",
           "model": "Instalace, jejíž součástí je toto tepelné čerpadlo. Díky správné volbě se Home Assistant nebude ptát na registry, které váš systém nemá.",
-          "port": "Port Modbus TCP pro připojení.",
+          "port": "TCP port pro připojení.",
           "unit_id": "ID jednotky Modbus tepelného čerpadla, označované také jako adresa zařízení (slave) nebo stanice."
         },
-        "description": "Připojení k tepelnému čerpadlu přes Modbus TCP."
+        "description": "Připojení k tepelnému čerpadlu přes síť."
       },
       "user": {
         "data": {
+          "connection_type": "Typ připojení",
           "debug": "Režim ladění",
           "host": "Hostitel",
           "model": "Model",
@@ -34,13 +37,14 @@
           "unit_id": "ID jednotky Modbus"
         },
         "data_description": {
+          "connection_type": "Jakým způsobem brána předává zprávy. Pro transparentní sériový most, například komponentu UART TCP v ESPHome, zvolte RTU přes TCP.",
           "debug": "Zobrazí nezpracované hodnoty senzorů včetně nevěrohodných zástupných hodnot, které jsou běžně skryté.",
-          "host": "Název hostitele nebo IP adresa brány Modbus TCP, přes kterou je tepelné čerpadlo připojené.",
+          "host": "Název hostitele nebo IP adresa brány, přes kterou je tepelné čerpadlo připojené.",
           "model": "Instalace, jejíž součástí je toto tepelné čerpadlo. Díky správné volbě se Home Assistant nebude ptát na registry, které váš systém nemá.",
-          "port": "Port Modbus TCP pro připojení.",
+          "port": "TCP port pro připojení.",
           "unit_id": "ID jednotky Modbus tepelného čerpadla, označované také jako adresa zařízení (slave) nebo stanice."
         },
-        "description": "Připojení k tepelnému čerpadlu přes Modbus TCP."
+        "description": "Připojení k tepelnému čerpadlu přes síť."
       }
     }
   },
@@ -340,10 +344,12 @@
     "step": {
       "init": {
         "data": {
+          "measurement_interval": "Interval čtení měření (sekundy)",
           "oil_return_pulse": "Detekce pulzu vracení oleje (ORP)",
           "oil_return_pulse_lead_seconds": "Předstih upozornění před ORP (sekundy)"
         },
         "data_description": {
+          "measurement_interval": "Jak často se čtou naměřené hodnoty, 10 až 30 sekund. Delší interval posílá méně požadavků Modbus, ale hodnoty se aktualizují později, upozornění před ORP přijde až o jeden interval později nebo při krátkém předstihu vůbec a některé pulzy se nemusí zachytit.",
           "oil_return_pulse": "Rozpozná pulz vracení oleje do kompresoru (ORP, nazývaný také proplachovací pulz) a nabídne spouštěče zařízení „Před pulzem vracení oleje (ORP)“ a „Po pulzu vracení oleje (ORP)“. Podmínka spuštění (60,5 minuty nepřetržitého chodu při nejvýše 25 Hz) byla změřena na jediné jednotce, proto je detekce ve výchozím stavu vypnutá.",
           "oil_return_pulse_lead_seconds": "Kompresor zvyšuje otáčky přibližně 50 sekund, což je na reakci příliš málo. Výchozích 180 s ponechává čas zapsat do zařízení nové hodnoty ještě před pulzem."
         }
@@ -354,6 +360,14 @@
     "trigger_type": {
       "orp_imminent": "Před pulzem vracení oleje (ORP)",
       "orp_finished": "Po pulzu vracení oleje (ORP)"
+    }
+  },
+  "selector": {
+    "connection_type": {
+      "options": {
+        "rtuovertcp": "RTU přes TCP",
+        "tcp": "Modbus TCP"
+      }
     }
   }
 }
