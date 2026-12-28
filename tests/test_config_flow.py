@@ -22,6 +22,7 @@ from custom_components.lg_heatpump.const import (
     CONNECTION_RTU_OVER_TCP,
     CONNECTION_TCP,
     DOMAIN,
+    MESSAGE_SPACING,
 )
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PORT
@@ -69,6 +70,25 @@ async def test_user_flow(
         CONF_DEBUG: False,
     }
     assert len(mock_setup_entry.mock_calls) == 1
+
+
+async def test_the_setup_check_keeps_the_pause_between_requests(
+    hass: HomeAssistant,
+    mock_connection: MockModbusConnection,
+    mock_unit: MockModbusUnit,
+    mock_setup_entry: AsyncMock,
+) -> None:
+    """The first read in the dialog needs the pause as much as the polls do."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    with patch(FLOW_CONNECTION, return_value=mock_connection):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], MOCK_USER_INPUT
+        )
+        await hass.async_block_till_done()
+
+    assert mock_unit.message_spacing == MESSAGE_SPACING
 
 
 async def test_user_flow_rtu_over_tcp(

@@ -24,6 +24,7 @@ from .const import (
     CONF_UNIT_ID,
     DEFAULT_MEASUREMENT_INTERVAL,
     DEFAULT_ORP_LEAD,
+    MESSAGE_SPACING,
     REQUEST_TIMEOUT,
     SETTINGS_SCAN_INTERVAL,
 )
@@ -62,6 +63,7 @@ async def async_setup_entry(
         entry.data[CONF_UNIT_ID],
     )
     unit.require_timeout(REQUEST_TIMEOUT)
+    unit.set_message_spacing(MESSAGE_SPACING)
     journal = Journal()
     journal.event("setup", model=entry.data[CONF_MODEL])
     recording_unit = RecordingUnit(unit, journal)
